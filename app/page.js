@@ -92,6 +92,9 @@ export default function Home() {
           </div>
           <ul>
             <li>
+              <strong>3-day free trial</strong> — card on file, nothing charged until it ends
+            </li>
+            <li>
               <strong>Unlimited</strong> Relaxed Lane generations — no credits, ever
             </li>
             <li>720p clips up to 10 seconds, one render at a time</li>

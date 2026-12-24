@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import * as store from '../../../../lib/store.js';
 import { readSession } from '../../../../lib/auth.js';
 import { getStripe } from '../../../../lib/billing.js';
-import { PRODUCT_NAME, PRICE_USD, stripeConfigured } from '../../../../lib/config.js';
+import { PRODUCT_NAME, PRICE_USD, TRIAL_DAYS, stripeConfigured } from '../../../../lib/config.js';
 
 // Stripe Checkout for the $49/mo flat subscription.
 // TEST MODE ONLY in this MVP: use an sk_test_ key. Live mode is a launch gate.
@@ -32,6 +32,8 @@ export async function POST(req) {
   const origin = req.headers.get('origin') || new URL(req.url).origin;
   const checkout = await stripe.checkout.sessions.create({
     mode: 'subscription',
+    payment_method_collection: 'always', // card on file from day one, even during the trial
+    subscription_data: { trial_period_days: TRIAL_DAYS },
     customer: customerId,
     client_reference_id: user.id,
     metadata: { userId: user.id },

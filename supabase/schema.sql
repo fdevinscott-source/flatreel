@@ -48,6 +48,13 @@ create unique index if not exists profiles_stripe_customer_idx
 alter table public.profiles enable row level security;
 alter table public.jobs enable row level security;
 
+-- Table privileges for the server-side service-role key. Without these,
+-- Postgres returns 42501 "permission denied for table profiles" on the
+-- signup profile insert (hit live 2026-12-24). RLS still governs access;
+-- service_role bypasses RLS by design, anon/authenticated stay locked out.
+grant all on all tables in schema public to service_role;
+grant all on all sequences in schema public to service_role;
+
 -- Private bucket for image-to-video uploads (4 MB cap enforced by the app;
 -- bucket limit set to match, image types only as a second line of defense).
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import {
   PRODUCT_NAME,
   PRICE_USD,
+  TRIAL_DAYS,
   ANNUAL_PRICE_USD,
   LANE,
   MODELS,
@@ -17,6 +18,7 @@ export async function GET() {
   return NextResponse.json({
     productName: PRODUCT_NAME,
     priceUsd: PRICE_USD,
+    trialDays: TRIAL_DAYS,
     annualPriceUsd: ANNUAL_PRICE_USD,
     lane: LANE,
     models: MODELS.map(({ id, label, blurb, supportsImage }) => ({ id, label, blurb, supportsImage: !!supportsImage })),

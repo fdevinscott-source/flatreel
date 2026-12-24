@@ -187,13 +187,15 @@ export default function DashboardPage() {
 
       {billingWired && !subscribed && (
         <div className="panel">
-          <h2>Start your flat subscription</h2>
+          <h2>Start your free trial</h2>
           <p className="hint">
-            ${config.priceUsd}/month. No credits. Unlimited Relaxed Lane generations. Failed
-            renders never cost you anything. {config.stripeTestMode && <strong>Stripe is in TEST MODE — use a test card, no real charge.</strong>}
+            {config.trialDays} days free, then ${config.priceUsd}/month. Card required —
+            nothing is charged until the trial ends, and you can cancel before then in one
+            click. No credits. Unlimited Relaxed Lane generations. Failed renders never cost
+            you anything. {config.stripeTestMode && <strong>Stripe is in TEST MODE — use a test card, no real charge.</strong>}
           </p>
           <button className="btn" onClick={subscribe} disabled={subBusy}>
-            {subBusy ? 'Opening checkout…' : `Subscribe — $${config.priceUsd}/mo flat`}
+            {subBusy ? 'Opening checkout…' : `Start ${config.trialDays}-day free trial`}
           </button>
         </div>
       )}
