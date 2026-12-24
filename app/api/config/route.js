@@ -10,6 +10,7 @@ import {
   stripeIsTestMode,
   supabaseConfigured,
   r2Configured,
+  IMAGE_UPLOAD,
 } from '../../../lib/config.js';
 
 export async function GET() {
@@ -18,7 +19,8 @@ export async function GET() {
     priceUsd: PRICE_USD,
     annualPriceUsd: ANNUAL_PRICE_USD,
     lane: LANE,
-    models: MODELS.map(({ id, label, blurb }) => ({ id, label, blurb })),
+    models: MODELS.map(({ id, label, blurb, supportsImage }) => ({ id, label, blurb, supportsImage: !!supportsImage })),
+    imageUpload: { maxBytes: IMAGE_UPLOAD.maxBytes, accept: IMAGE_UPLOAD.accept },
     demoMode: isDemoMode(),
     stripeConfigured: stripeConfigured(),
     stripeTestMode: stripeIsTestMode(),

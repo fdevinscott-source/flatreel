@@ -1,12 +1,15 @@
--- FlatReel — Supabase schema
+-- FlatReel — Supabase schema (idempotent: safe to re-run)
 -- Run this in the Supabase SQL editor for the project, then set
 -- NEXT_PUBLIC_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY in the app env.
 -- Auth is handled by Supabase Auth (profiles.id = auth.users.id).
 -- RLS is enabled with NO public policies: only the server-side service-role
 -- key (which bypasses RLS) can read or write these tables.
+-- Storage: private bucket "uploads" holds image-to-video first frames;
+-- the app uploads/reads it server-side with the service-role key and hands
+-- fal + the owner short-lived signed URLs. No storage policies needed.
 
 create table if not exists public.profiles (
-  id uuid primary key,
+  id uuid primary key references auth.users (id) on delete cascade,
   email text unique not null,
   stripe_customer_id text,
   subscription_status text not null default 'none',
@@ -22,6 +25,7 @@ create table if not exists public.jobs (
   status text not null default 'queued',
   progress int not null default 0,
   result_url text,
+  image_url text,
   error text,
   provider_request_id text,
   demo boolean not null default false,
@@ -31,8 +35,30 @@ create table if not exists public.jobs (
   finished_at timestamptz
 );
 
+-- Columns added after first release (no-ops on a fresh install):
+alter table public.jobs add column if not exists image_url text;
+
 create index if not exists jobs_user_created_idx on public.jobs (user_id, created_at desc);
 create index if not exists jobs_status_created_idx on public.jobs (status, created_at);
+-- One Stripe customer maps to at most one profile (webhook lookup uses it):
+create unique index if not exists profiles_stripe_customer_idx
+  on public.profiles (stripe_customer_id)
+  where stripe_customer_id is not null;
 
 alter table public.profiles enable row level security;
 alter table public.jobs enable row level security;
+
+-- Private bucket for image-to-video uploads (4 MB cap enforced by the app;
+-- bucket limit set to match, image types only as a second line of defense).
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'uploads',
+  'uploads',
+  false,
+  4194304,
+  array['image/jpeg', 'image/png', 'image/webp']
+)
+on conflict (id) do update
+  set public = false,
+      file_size_limit = 4194304,
+      allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];

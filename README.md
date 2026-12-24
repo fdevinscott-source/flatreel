@@ -13,6 +13,43 @@ clearly-marked **placeholder only** — no fast-lane checkout is built.
 
 ---
 
+## Deployment state (updated 2026-12-24; live site still the 2026-12-23 build)
+
+- **Built locally 2026-12-24, NOT yet pushed/deployed** (Devin's Christmas
+  Day launch is pastes-only; push happens then): image-to-video upload
+  end-to-end, Supabase wiring audited + fixed, fal parameter bugs fixed
+  (Veo text endpoint, Wan 1080p-default, duration enum types — see
+  `lib/config.js`). Local proof: `npm test` (mapping/fal/validation
+  harness) + production build + signup→login→text job→image job→done in
+  demo mode. **Unproven until Friday's real Supabase project exists:**
+  Supabase Auth signup/login, profile/job persistence, Storage upload +
+  signed URLs, and any live fal render. Nothing below claims otherwise.
+
+- **LIVE at https://flatreel-app.vercel.app** — deployed 2026-12-23 ~19:28 CT
+  from GitHub repo `fdevinscott-source/flatreel` (Vercel project
+  `flatreel-app`, team "kizzy" Pro; pushes to `main` auto-deploy).
+  Framework Preset must stay **Next.js** (the first deploy failed as
+  "Other"/NestJS — entrypoint error).
+- Live verification 2026-12-23: landing page, dashboard, queue guardrails and
+  the render loop (job → DONE, persists across reload) all confirmed working
+  in demo mode.
+- **Known defect — accounts do not persist across visits on Vercel:** the
+  local JSON store sits on serverless scratch disk, so signup works in the
+  moment but a later login can fail ("Wrong email or password"). Fix is
+  wired and locally audited (`supabase/schema.sql` incl. private `uploads`
+  bucket; store mappers field-checked by `npm test`); it goes live Friday
+  when Devin creates the free Supabase project and pastes two env vars.
+  Until then the live demo is single-sitting.
+- **Demo clip serving:** `public/demo-render.mp4` could not ride the GitHub
+  snapshot push (no binary files), so the placeholder clip is embedded as
+  base64 in `lib/demo-clip-data.js` and served by `app/api/demo-clip/route.js`;
+  `lib/queue.js` returns `/api/demo-clip` for demo renders. First live test
+  failed playback ("Unable to play media", 0:00); after the route fix,
+  re-verified 2026-12-23 19:35 CT — player loads, 0:04 duration, plays,
+  scrubber advances, first frame reads "DEMO RENDER". (The placeholder file
+  itself is 4s regardless of the 5s/10s lane choice; real renders come from
+  fal.ai once funded.)
+
 ## What is live right now
 
 Verified end-to-end on a local production build (`npm run build` + `npm start`),
@@ -23,9 +60,17 @@ Verified end-to-end on a local production build (`npm run build` + `npm start`),
   rate in this market; the report's receipts are paraphrased in the FAQ).
 - **Signup / login / logout** with signed session cookies (scrypt-hashed
   passwords on the local store; Supabase Auth when Supabase is configured).
-- **Subscriber dashboard**: generation form (prompt, model choice, 5s/10s
-  duration), live job queue with status + progress (queued → rendering →
-  done/failed), and a gallery of finished clips.
+- **Subscriber dashboard**: generation form (prompt, optional starting
+  image with preview for image-to-video, model choice, 5s/10s duration),
+  live job queue with status + progress (queued → rendering → done/failed)
+  and first-frame thumbnails, and a gallery of finished clips.
+  Image upload: JPEG/PNG/WebP, 4 MB cap (Vercel body limit), magic-byte
+  validated server-side; stored in Supabase Storage (private bucket,
+  signed URLs) in production, local disk in demo. Live image jobs without
+  Supabase configured are rejected plainly (503), never faked. All three
+  lane models have verified fal image-to-video endpoints (2026-12-24);
+  lane durations map per model — Hailuo 6/10s, Wan 5/10s, Veo Lite 6/8s
+  silent — and the dashboard copy says so.
 - **Guardrails actually enforced in the queue logic** (`lib/queue.js`,
   `lib/fairuse.js`, `app/api/jobs/route.js`):
   - one active render per user — extra jobs wait in queue;
@@ -64,45 +109,36 @@ To run it: `npm install && npm run build && npm start` (or `npm run dev`).
 
 ## Deployment status
 
-**Replit attempt (2026-12-23): blocked before creation.** Devin approved
-Replit (granted the `apps.create` scope) after Vercel publishing proved
-blocked, but `create_app_from_prompt` failed with
-`requires_active_subscription` — the Replit account has **no active Replit
-plan**, and Replit Agent app creation requires one. No app was created
-(verified: no FlatReel app exists in the account) and **$0 was spent** —
-subscribing to a Replit plan is a paid step only Devin can take
-(https://replit.com/pricing). The full Replit build spec is written and
-ready to re-run the moment a plan exists.
+**Vercel: LIVE** (see Deployment state above). The earlier Replit attempt
+and Vercel-connector block are history; the GitHub route
+(`fdevinscott-source/flatreel` → Vercel project `flatreel-app`) is the
+deploy path, and pushes to `main` auto-deploy. The 2026-12-24 local build
+(image upload + Supabase audit fixes) is deliberately **not pushed yet** —
+it ships Christmas Day as part of the launch pastes.
 
-**Vercel: not yet deployed — one Devin-only step blocks it.** The Vercel account is
-connected (Hobby plan, team `kizzy11`), but the connector session is authorized
-for identity reads only. Every team-scoped write (create project, upload file,
-create deployment) returns:
-
-> 403 — "Not authorized: Trying to access resource under scope 'kizzy11'.
-> You must re-authenticate to this scope."
-
-Vercel's recovery path is an **authorize-team-access approval that only Devin
-can complete** for the Muse Vercel connector. The moment that approval lands,
-deployment is mechanical: create project `flatreel` (Next.js), upload this
-folder's files, create a production deployment — no code changes needed.
-
-## Gates that need Devin's call (nothing here is done yet)
+## Gates that need Devin's call (Christmas Day, Fri 2026-12-25)
 
 | # | Gate | What it unlocks | Cost |
 |---|------|-----------------|------|
-| 1 | **Approve Vercel team access** for the Muse connector (team `kizzy11`) | The public deployment URL | $0 |
-| 2 | **Fund a fal.ai account** + set `FAL_KEY` | Real generation (leaves demo mode). Pay-as-you-go, no minimum, no subscription | $0 to open; then wholesale ≈ **$0.05–$0.10 per generated second** (720p cheap models) — a heavy user's month is the real exposure; the lane guardrails are the control |
-| 3 | **Create a Supabase project** (free tier), run `supabase/schema.sql`, set `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` | Durable accounts/jobs + Supabase Auth (the local store is ephemeral on Vercel) | $0 (free tier) |
-| 4 | **Create a Cloudflare R2 bucket** + set `R2_*` env vars | Finished videos delivered from our own storage instead of provider URLs | $0 (free tier: 10 GB storage, no egress fees) |
-| 5 | **Stripe: keep test mode for now**; live mode later | Test checkout works with an `sk_test_` key ($0). **Live mode** = real $49 charges | Test: $0. Live: no monthly fee; **2.9% + $0.30 per charge** — and live mode should only flip after the moderation/DMCA basics in research §5.3 are finished |
-| 6 | **Custom domain** | A real home instead of a `*.vercel.app` URL | ≈ **$12/year** |
+| 1 | **Create a Supabase project** (free tier), run `supabase/schema.sql`, set `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` + `SESSION_SECRET` in Vercel | Durable accounts/jobs, Supabase Auth, image-upload storage (fixes the persistence defect) | $0 (free tier) |
+| 2 | **Load $25 fal.ai balance** (`FAL_KEY` already set in Vercel) | Real generation, text + image (leaves demo mode) | $25 prepaid; wholesale ≈ $0.03–$0.10/generated second in-lane |
+| 3 | **Stripe live keys**: `STRIPE_SECRET_KEY` (sk_live_…) + register webhook → `STRIPE_WEBHOOK_SECRET` | Real $49/mo charges; generation then requires an active subscription | 2.9% + $0.30 per charge |
+| 4 | **Push the 2026-12-24 build** to GitHub `main` | Image upload + fixes go live on Vercel | $0 |
+| 5 | **Cloudflare R2 bucket** + `R2_*` env vars (optional, later) | Finished videos from our own storage instead of fal URLs | $0 (free tier) |
+| 6 | **Custom domain** (optional, later) | A real home instead of `*.vercel.app` | ≈ $12/year |
 | 7 | **Final product name** | Replaces the "FlatReel" working title (one edit in `lib/config.js`) | $0 |
 
+Vercel's $10 Pro bundle stays **unpaid per Devin's 2026-12-24 decision**
+(retry Dec 26; the card needs headroom over the charge for the 50¢
+verification bite). Price stays **$49 founding, locked**.
+
 Also before any public launch (research §5.3, non-negotiable): automated
-content moderation beyond the starter blocklist, DMCA agent + takedown
-process, 18+ gating, and a human review path. fal's terms put end-user content
-liability on the operator.
+content moderation beyond the starter blocklist (uploaded images currently
+rely on fal's safety checker, left ON, plus the prompt blocklist), DMCA
+agent + takedown process, 18+ gating, and a human review path. fal's terms
+put end-user content liability on the operator. Known queue limit: one
+server invocation drains jobs serially across users (per-user one-at-a-time
+is enforced; cross-user parallelism is a later build).
 
 ## Running-cost picture
 
@@ -120,11 +156,15 @@ liability on the operator.
 app/            pages (landing, login, signup, dashboard) + API routes
 lib/config.js   product name, price, lane guardrails, model list, env detection
 lib/queue.js    render queue: one-at-a-time, fair-use readyAt, fal + demo runners, R2 copy
+lib/fal.js      fal request shaping per model (verified endpoints/params, duration mapping)
+lib/images.js   image upload validation + storage (Supabase Storage / local demo)
+lib/public-job.js  client-safe job shape (storage refs never leak)
 lib/fairuse.js  progressive slowdown tiers
 lib/moderation.js  starter prompt blocklist + no-real-people rule
 lib/store.js    data layer: Supabase backend or local JSON backend
 lib/auth.js     signed session cookies
 lib/billing.js  subscription gate + Stripe client
-supabase/schema.sql  profiles + jobs tables (RLS on, service-role only)
+supabase/schema.sql  profiles + jobs tables + private uploads bucket (RLS on, service-role only)
+scripts/test-mapping.mjs  local proof harness: schema↔store mapping, fal params, image validation (npm test)
 .env.example    every env var, all optional in demo mode
 ```

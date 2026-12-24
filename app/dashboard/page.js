@@ -14,6 +14,9 @@ export default function DashboardPage() {
   const [prompt, setPrompt] = useState('');
   const [modelId, setModelId] = useState('');
   const [durationSec, setDurationSec] = useState(10);
+  const [imageFile, setImageFile] = useState(null);
+  const [imagePreview, setImagePreview] = useState('');
+  const fileRef = useRef(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState(false);
@@ -77,20 +80,57 @@ export default function DashboardPage() {
     return () => clearInterval(pollRef.current);
   }, [jobs, loadJobs]);
 
+  function pickImage(e) {
+    const f = e.target.files?.[0] || null;
+    setError('');
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    if (!f) {
+      setImageFile(null);
+      setImagePreview('');
+      return;
+    }
+    const max = config?.imageUpload?.maxBytes || 4 * 1024 * 1024;
+    if (f.size > max) {
+      setError(`Image is too large — the limit is ${Math.floor(max / 1024 / 1024)} MB.`);
+      e.target.value = '';
+      setImageFile(null);
+      setImagePreview('');
+      return;
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) {
+      setError('Use a JPEG, PNG, or WebP image.');
+      e.target.value = '';
+      setImageFile(null);
+      setImagePreview('');
+      return;
+    }
+    setImageFile(f);
+    setImagePreview(URL.createObjectURL(f));
+  }
+
+  function clearImage() {
+    if (imagePreview) URL.revokeObjectURL(imagePreview);
+    setImageFile(null);
+    setImagePreview('');
+    if (fileRef.current) fileRef.current.value = '';
+  }
+
   async function submit(e) {
     e.preventDefault();
     setBusy(true);
     setError('');
     setNotice('');
-    const res = await fetch('/api/jobs', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ prompt, modelId, durationSec }),
-    });
+    const form = new FormData();
+    form.set('prompt', prompt);
+    form.set('modelId', modelId);
+    form.set('durationSec', String(durationSec));
+    if (imageFile) form.set('image', imageFile);
+    const res = await fetch('/api/jobs', { method: 'POST', body: form });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setError(data.error || 'Could not queue that render.');
     setPrompt('');
+    clearImage();
     await loadJobs();
   }
 
@@ -180,6 +220,34 @@ export default function DashboardPage() {
               maxLength={1000}
             />
           </div>
+          <div className="field">
+            <label htmlFor="image">
+              Starting image (optional — animate a photo instead of starting from text)
+            </label>
+            <input
+              id="image"
+              ref={fileRef}
+              type="file"
+              accept={config.imageUpload?.accept || 'image/jpeg,image/png,image/webp'}
+              onChange={pickImage}
+            />
+            <p className="hint" style={{ margin: '6px 0 0' }}>
+              JPEG, PNG, or WebP, up to {Math.floor((config.imageUpload?.maxBytes || 4194304) / 1024 / 1024)} MB.
+              Your prompt still directs the motion. Only upload images you have the right to use.
+            </p>
+            {imagePreview && (
+              <div className="upload-preview">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={imagePreview} alt="Starting frame preview" />
+                <div>
+                  <div>{imageFile?.name}</div>
+                  <button type="button" className="btn secondary" onClick={clearImage}>
+                    Remove image
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
           <div className="form-row">
             <div className="field">
               <label htmlFor="model">Model</label>
@@ -202,6 +270,10 @@ export default function DashboardPage() {
               </select>
             </div>
           </div>
+          <p className="hint">
+            {config.models.find((m) => m.id === modelId)?.blurb}
+            {imageFile ? ' Image-to-video: your image is the first frame.' : ''}
+          </p>
           <button className="btn" type="submit" disabled={busy || (billingWired && !canGenerate)}>
             {busy ? 'Queueing…' : 'Queue render'}
           </button>
@@ -225,9 +297,14 @@ export default function DashboardPage() {
                 </div>
                 <div className="meta">
                   {config.models.find((m) => m.id === j.modelId)?.label || j.modelId} ·{' '}
-                  {j.durationSec}s · {config.lane.resolution} ·{' '}
+                  {j.durationSec}s · {config.lane.resolution}
+                  {j.hasImage ? ' · from your image' : ''} ·{' '}
                   {new Date(j.createdAt).toLocaleString()}
                 </div>
+                {j.hasImage && j.imageUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img className="job-thumb" src={j.imageUrl} alt="Starting frame" />
+                )}
                 {(j.status === 'rendering' || j.status === 'queued') && (
                   <div className="progress"><div style={{ width: `${j.progress || 2}%` }} /></div>
                 )}
@@ -252,6 +329,7 @@ export default function DashboardPage() {
                 <figcaption>
                   <strong>{j.prompt}</strong>
                   {config.models.find((m) => m.id === j.modelId)?.label || j.modelId} · {j.durationSec}s
+                  {j.hasImage ? ' · from your image' : ''}
                   {j.demo ? ' · demo render (placeholder clip)' : ''}
                 </figcaption>
               </figure>
