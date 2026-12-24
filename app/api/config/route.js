@@ -1,0 +1,28 @@
+import { NextResponse } from 'next/server';
+import {
+  PRODUCT_NAME,
+  PRICE_USD,
+  ANNUAL_PRICE_USD,
+  LANE,
+  MODELS,
+  isDemoMode,
+  stripeConfigured,
+  stripeIsTestMode,
+  supabaseConfigured,
+  r2Configured,
+} from '../../../lib/config.js';
+
+export async function GET() {
+  return NextResponse.json({
+    productName: PRODUCT_NAME,
+    priceUsd: PRICE_USD,
+    annualPriceUsd: ANNUAL_PRICE_USD,
+    lane: LANE,
+    models: MODELS.map(({ id, label, blurb }) => ({ id, label, blurb })),
+    demoMode: isDemoMode(),
+    stripeConfigured: stripeConfigured(),
+    stripeTestMode: stripeIsTestMode(),
+    supabaseConfigured: supabaseConfigured(),
+    r2Configured: r2Configured(),
+  });
+}

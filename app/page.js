@@ -1,0 +1,148 @@
+import { PRODUCT_NAME, PRICE_USD, ANNUAL_PRICE_USD, MODELS } from '../lib/config.js';
+
+export default function Home() {
+  return (
+    <>
+      <div className="hero">
+        <h1>
+          Unlimited AI video.
+          <br />
+          One flat price. <span className="grad">No credits.</span>
+        </h1>
+        <p className="sub">
+          {PRODUCT_NAME} is ${PRICE_USD} a month, flat. Generate as much as you want in the
+          Relaxed Lane. No credit meters, no expiring balances, no surprise upsells — and a
+          failed render never costs you anything.
+        </p>
+        <div className="cta-row">
+          <a className="btn" href="/signup">
+            Start creating — ${PRICE_USD}/mo flat
+          </a>
+          <a className="btn secondary" href="/#how">
+            How the lane works
+          </a>
+        </div>
+        <p className="pain">
+          Every other tool sells you credits that burn on every attempt and expire at month's
+          end. The category's signature complaint: <strong>"My credits are gone. My money is
+          gone. And I have nothing usable to show for it."</strong> We built the opposite.
+        </p>
+      </div>
+
+      <section className="block" id="how">
+        <h2>Honest unlimited: the Relaxed Lane</h2>
+        <p className="lede">
+          Nobody can sell full-speed premium video for one flat price — the math eats them
+          alive, and the biggest names in the business have already shut their "unlimited"
+          plans down. So we say plainly how ours works: your generations are unlimited, and
+          the throttle is <strong>speed, never count</strong>.
+        </p>
+        <div className="cards">
+          <div className="card">
+            <h3>Unlimited generations</h3>
+            <p>
+              No credits. No counters. No balance that expires. Queue as many clips as you
+              want, forever, on one flat subscription.
+            </p>
+          </div>
+          <div className="card">
+            <h3>One render at a time</h3>
+            <p>
+              The Relaxed Lane renders one clip at a time per account, at 720p, up to 10
+              seconds per clip. On very heavy days, fair-use pacing adds a short wait between
+              renders — it never cuts you off.
+            </p>
+          </div>
+          <div className="card">
+            <h3>Failed renders are free</h3>
+            <p>
+              A render that fails costs you nothing, because nothing here is metered. Retry
+              until it's right — that's the whole point of flat.
+            </p>
+          </div>
+        </div>
+        <div className="cards">
+          {MODELS.map((m) => (
+            <div className="card" key={m.id}>
+              <h3>{m.label}</h3>
+              <p>{m.blurb}</p>
+            </div>
+          ))}
+        </div>
+        <p className="lede" style={{ marginTop: 18 }}>
+          Three proven models are included in the flat price. Pick per clip, switch anytime.
+        </p>
+      </section>
+
+      <section className="block">
+        <h2>Fast Lane</h2>
+        <div className="placeholder-note">
+          <strong>Coming soon — placeholder.</strong> The Fast Lane will be a speed upgrade:
+          priority queue and premium models, sold as speed — never as a credit meter. It is
+          not available yet and nothing about it is charged today.
+        </div>
+      </section>
+
+      <section className="block" id="pricing">
+        <h2 style={{ textAlign: 'center' }}>One price. That's the product.</h2>
+        <div className="price-card">
+          <div>
+            <span className="amount">${PRICE_USD}</span>
+            <span className="per"> / month, flat</span>
+          </div>
+          <ul>
+            <li>
+              <strong>Unlimited</strong> Relaxed Lane generations — no credits, ever
+            </li>
+            <li>720p clips up to 10 seconds, one render at a time</li>
+            <li>All included models, switch freely</li>
+            <li>
+              <strong>Failed renders always free</strong> — nothing is metered
+            </li>
+            <li>No automation/API farming on consumer plans</li>
+            <li>Cancel in one click — no chatbot gauntlet</li>
+          </ul>
+          <a className="btn" href="/signup">
+            Create your account
+          </a>
+          <p className="fineprint">
+            Annual plan at launch: ${ANNUAL_PRICE_USD}/year (${ANNUAL_PRICE_USD / 12}/mo) for
+            people who'd rather pay once. No credit packs exist here and none are coming.
+          </p>
+        </div>
+      </section>
+
+      <section className="block">
+        <h2>Straight answers</h2>
+        <dl className="faq">
+          <dt>Is it really unlimited?</dt>
+          <dd>
+            Unlimited generations, yes. The pace is the deal: one render at a time in the
+            Relaxed Lane, 720p, up to 10 seconds a clip, with fair-use pacing on heavy days.
+            We publish the limits instead of hiding a meter.
+          </dd>
+          <dt>What happens when a render fails?</dt>
+          <dd>
+            Nothing bad. It doesn't count against you — there's no "against you" here. Queue
+            it again.
+          </dd>
+          <dt>Why not premium models at full speed for the same price?</dt>
+          <dd>
+            Because that product has a 100% failure rate so far — even companies that own
+            their own models shut it down. We'd rather sell you a lane that survives than a
+            promise that doesn't.
+          </dd>
+          <dt>Can I generate real people?</dt>
+          <dd>
+            No. {PRODUCT_NAME} does not generate real, identifiable people. Fictional
+            characters, all day.
+          </dd>
+          <dt>Can I cancel easily?</dt>
+          <dd>
+            Yes — one click, no retention maze. Easy exit is part of the promise.
+          </dd>
+        </dl>
+      </section>
+    </>
+  );
+}
