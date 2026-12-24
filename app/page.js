@@ -137,8 +137,11 @@ export default function Home() {
           </dd>
           <dt>Can I generate real people?</dt>
           <dd>
-            No. {PRODUCT_NAME} does not generate real, identifiable people. Fictional
-            characters, all day.
+            Typed prompts can't name or describe real, identifiable people — fictional
+            characters, all day. Photos are different: you may animate a photo you own or
+            have consent to use, including one of yourself. Anything you upload is yours,
+            and the rights in it are your responsibility — see the{' '}
+            <a href="/terms">Terms of Service</a>.
           </dd>
           <dt>Can I cancel easily?</dt>
           <dd>

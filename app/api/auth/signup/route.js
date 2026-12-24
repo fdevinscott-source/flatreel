@@ -3,7 +3,7 @@ import * as store from '../../../../lib/store.js';
 import { setSession } from '../../../../lib/auth.js';
 
 export async function POST(req) {
-  const { email, password } = await req.json().catch(() => ({}));
+  const { email, password, marketingOptIn } = await req.json().catch(() => ({}));
   if (!email || !/^\S+@\S+\.\S+$/.test(email)) {
     return NextResponse.json({ error: 'Enter a valid email address.' }, { status: 400 });
   }
@@ -14,7 +14,7 @@ export async function POST(req) {
     );
   }
   try {
-    const user = await store.createUser(email, password);
+    const user = await store.createUser(email, password, marketingOptIn === true);
     await setSession(user);
     return NextResponse.json({ user });
   } catch (err) {

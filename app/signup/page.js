@@ -7,6 +7,7 @@ export default function SignupPage() {
   const router = useRouter();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -17,7 +18,7 @@ export default function SignupPage() {
     const res = await fetch('/api/auth/signup', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, marketingOptIn }),
     });
     const data = await res.json().catch(() => ({}));
     setBusy(false);
@@ -46,6 +47,13 @@ export default function SignupPage() {
               id="password" type="password" required minLength={8} value={password}
               onChange={(e) => setPassword(e.target.value)} autoComplete="new-password"
             />
+          </div>
+          <div className="check-field">
+            <input
+              id="marketingOptIn" type="checkbox" checked={marketingOptIn}
+              onChange={(e) => setMarketingOptIn(e.target.checked)}
+            />
+            <label htmlFor="marketingOptIn">Also send me offers from Enodare Wear.</label>
           </div>
           <button className="btn" type="submit" disabled={busy}>
             {busy ? 'Creating…' : 'Create account'}

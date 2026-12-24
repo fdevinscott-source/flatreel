@@ -13,6 +13,7 @@ create table if not exists public.profiles (
   email text unique not null,
   stripe_customer_id text,
   subscription_status text not null default 'none',
+  marketing_opt_in boolean not null default false,
   created_at timestamptz not null default now()
 );
 
@@ -37,6 +38,10 @@ create table if not exists public.jobs (
 
 -- Columns added after first release (no-ops on a fresh install):
 alter table public.jobs add column if not exists image_url text;
+-- Enodare Wear marketing opt-in. The live value is stored in Supabase Auth
+-- user_metadata (marketingOptIn) at signup — no migration was run against the
+-- live database; this column records the intended schema for a future backfill.
+alter table public.profiles add column if not exists marketing_opt_in boolean not null default false;
 
 create index if not exists jobs_user_created_idx on public.jobs (user_id, created_at desc);
 create index if not exists jobs_status_created_idx on public.jobs (status, created_at);

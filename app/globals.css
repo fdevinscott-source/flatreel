@@ -96,6 +96,24 @@ section.block .lede { color: var(--muted); max-width: 680px; }
 .faq dd { margin: 6px 0 0; color: var(--muted); max-width: 720px; }
 
 .site-footer { border-top: 1px solid var(--line); padding: 26px 28px; color: var(--muted); font-size: 14px; text-align: center; }
+.site-footer .legal-links { margin: 10px 0 0; }
+.site-footer .legal-links a { margin: 0 10px; }
+
+/* ─── Legal pages ─── */
+.legal { max-width: 760px; margin: 48px auto 0; }
+.legal h1 { font-size: 32px; letter-spacing: -0.8px; margin: 0 0 6px; }
+.legal .effective { color: var(--muted); font-size: 14.5px; margin: 0 0 8px; }
+.legal h2 { font-size: 20px; margin: 30px 0 8px; }
+.legal p, .legal li { color: var(--muted); font-size: 15.5px; }
+.legal p { margin: 0 0 12px; }
+.legal ul { margin: 0 0 12px; padding-left: 20px; }
+.legal li { margin: 5px 0; }
+.legal strong { color: var(--text); }
+
+/* ─── Signup opt-in checkbox ─── */
+.check-field { display: flex; gap: 10px; align-items: flex-start; margin: 2px 0 16px; }
+.check-field input[type='checkbox'] { width: auto; margin: 3px 0 0; flex: none; }
+.check-field label { font-size: 14.5px; color: var(--text); cursor: pointer; }
 
 /* ─── Auth ─── */
 .auth-wrap { max-width: 420px; margin: 56px auto 0; }

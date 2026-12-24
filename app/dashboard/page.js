@@ -237,6 +237,9 @@ export default function DashboardPage() {
               JPEG, PNG, or WebP, up to {Math.floor((config.imageUpload?.maxBytes || 4194304) / 1024 / 1024)} MB.
               Your prompt still directs the motion. Only upload images you have the right to use.
             </p>
+            <p className="hint" style={{ margin: '4px 0 0' }}>
+              Only upload photos you own or have consent to use.
+            </p>
             {imagePreview && (
               <div className="upload-preview">
                 {/* eslint-disable-next-line @next/next/no-img-element */}

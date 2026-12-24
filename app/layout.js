@@ -39,6 +39,10 @@ export default function RootLayout({ children }) {
             Relaxed Lane (720p, up to 10s, one render at a time, fair-use pacing). Failed renders
             are always free.
           </p>
+          <p className="legal-links">
+            <a href="/privacy">Privacy Policy</a>
+            <a href="/terms">Terms of Service</a>
+          </p>
         </footer>
       </body>
     </html>
