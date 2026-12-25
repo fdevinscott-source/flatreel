@@ -124,10 +124,12 @@ app (PWA), and (2) prepping Google Play + Apple App Store listings under
 **$99/year** — accounts are his, created by his hand; nothing signed up,
 paid, or submitted yet).
 
-**PWA — built and verified locally 2026-12-25, deploy HELD.** A browser
-render run (23 jobs through the live app) was in progress when this was
-built, and nothing deploys over a live customer-path run. When it clears,
-push exactly these paths via the snapshot flow:
+**PWA — DEPLOYED 2026-12-25** (commit
+`496ac90883a95c89c5bc38b873f1d3bc79a98a94`, pushed ~12:03 CT after the
+render run finished; verified live the same day: site loads,
+`/manifest.webmanifest` serves name FlatReel + standalone display,
+`/icons/icon-192.png` returns a real 192×192 PNG, dashboard loads).
+Pushed via the snapshot flow:
 `app/layout.js`, `app/manifest.js`, `app/icons/[file]/route.js`,
 `lib/icon-data.js`, `README.md`.
 
@@ -162,12 +164,13 @@ folders were **not** added: this VM has no JDK/Android SDK and no
 macOS/Xcode, so neither store build can be produced here — exact missing
 pieces and the two `cap add` commands are in the checklist (§5).
 
-## Lane boost + stuck-job sweep (built 2026-12-25, NOT deployed)
+## Lane boost + stuck-job sweep (DEPLOYED 2026-12-25)
 
 Two queue changes, built and tested locally at Devin's direction on
-2026-12-25, deliberately **not pushed**: deployment waits for the 24-job
-customer-path render run through the live app to finish, then ships
-together with the held PWA update above. Files: `lib/config.js`,
+2026-12-25 and **deployed 2026-12-25** in commit
+`496ac90883a95c89c5bc38b873f1d3bc79a98a94` (~12:03 CT, after the 24-job
+customer-path render run through the live app finished), together with
+the PWA update above; verified live the same day. Files: `lib/config.js`,
 `lib/store.js`, `lib/queue.js`, `app/api/jobs/route.js`,
 `scripts/test-mapping.mjs`, `scripts/test-queue.mjs`, `README.md`.
 
@@ -194,7 +197,7 @@ together with the held PWA update above. Files: `lib/config.js`,
   at the 10-minute threshold, fresh render untouched, swept lane frees
   the next queued job).
 
-## 55% stall — root cause and fix (built 2026-12-25, NOT deployed)
+## 55% stall — root cause and fix (DEPLOYED 2026-12-25)
 
 The lane-boost deploy above would have shipped the sweep, but the full
 23-job customer-path run on 2026-12-25 showed the sweep alone was not
@@ -261,8 +264,10 @@ mocked fal (no network, $0): recovery-to-done with the provider's URL,
 provider-error failures, IN_PROGRESS → later completion recovered,
 hard-cap failure, status-check-outage tolerance, and an end-to-end
 `kickQueue` that recovers a 51-minute stuck job and drains the queue
-behind it. Ships in the same deploy as the PWA update and the lane
-boost + sweep above.
+behind it. Shipped in the same deploy as the PWA update and the lane
+boost + sweep above (commit
+`496ac90883a95c89c5bc38b873f1d3bc79a98a94`, 2026-12-25 ~12:03 CT);
+verified live the same day.
 
 ## Gates that need Devin's call (Christmas Day, Fri 2026-12-25)
 
