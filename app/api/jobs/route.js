@@ -26,8 +26,11 @@ export async function GET() {
   const jobsToday = await store.countUserJobsToday(user.id);
   // Opportunistic queue kick: a job whose fair-use wait elapsed after the
   // creating request finished would otherwise sit queued until the next
-  // POST. Dashboard polling makes this the heartbeat.
-  if (jobs.some((j) => j.status === 'queued')) {
+  // POST. Dashboard polling makes this the heartbeat. Rendering counts too:
+  // kickQueue's stuck-job sweep is what frees a lane whose render lost its
+  // poller, and a lone stuck job has nothing queued behind it to trigger
+  // the kick on its own.
+  if (jobs.some((j) => j.status === 'queued' || j.status === 'rendering')) {
     after(async () => {
       await kickQueue();
     });

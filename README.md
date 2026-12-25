@@ -116,6 +116,154 @@ deploy path, and pushes to `main` auto-deploy. The 2026-12-24 local build
 (image upload + Supabase audit fixes) is deliberately **not pushed yet** —
 it ships Christmas Day as part of the launch pastes.
 
+## App route (added 2026-12-25, at Devin's direction)
+
+Devin approved both steps on 2026-12-25: (1) FlatReel as an installable
+app (PWA), and (2) prepping Google Play + Apple App Store listings under
+**his own** developer accounts (fees approved: Play **$25 one-time**, Apple
+**$99/year** — accounts are his, created by his hand; nothing signed up,
+paid, or submitted yet).
+
+**PWA — built and verified locally 2026-12-25, deploy HELD.** A browser
+render run (23 jobs through the live app) was in progress when this was
+built, and nothing deploys over a live customer-path run. When it clears,
+push exactly these paths via the snapshot flow:
+`app/layout.js`, `app/manifest.js`, `app/icons/[file]/route.js`,
+`lib/icon-data.js`, `README.md`.
+
+- `app/manifest.js` — web app manifest (standalone display, brand colors
+  `#0b0e14`), auto-linked by Next at `/manifest.webmanifest`.
+- Icons — the project had no logo image (the brand is a text wordmark), so
+  the icon was built from the brand: a rounded play glyph in the
+  `#6d5cff → #00c2a8` gradient on `#0b0e14`. Because snapshot pushes carry
+  UTF-8 text only (no binaries), the PNGs (192 / 512 / maskable-512 /
+  apple-touch 180) are embedded base64 in `lib/icon-data.js` and served by
+  `app/icons/[file]/route.js` — the same pattern as the demo clip.
+- `app/layout.js` gained `metadata.icons`, `appleWebApp`, and a `viewport`
+  export with `themeColor` — additive only; every route/behavior untouched.
+- Verified: `npm test` 11/11, production build green (routes
+  `/manifest.webmanifest` + `/icons/[file]` present), local production
+  server smoke test (manifest JSON correct, icon route returns a real
+  192×192 PNG, unknown icon 404s, homepage head carries theme-color +
+  manifest + apple-touch-icon links).
+
+**Store prep — `app-store-prep/`** (local package, not deployed):
+`listing-copy.md` (both stores' copy, keywords, categories, content-rating
+expectations, asset spec), `devin-hand-checklist.md` (his account steps,
+the in-app-billing decision, Apple Guideline 4.2 native-touch list, build
+requirements), `assets/` (store icon 1024, Play icon 512, Play feature
+graphic 1024×500 — all generated from the brand mark).
+
+**Capacitor:** `@capacitor/core` + `@capacitor/cli` 9.2.1 installed as
+devDependencies and `capacitor.config.json` written (`com.flatreel.app`,
+loads the live site) — local prep only; `package.json`/`package-lock.json`
+changes are deliberately **not** part of the PWA deploy push. Platform
+folders were **not** added: this VM has no JDK/Android SDK and no
+macOS/Xcode, so neither store build can be produced here — exact missing
+pieces and the two `cap add` commands are in the checklist (§5).
+
+## Lane boost + stuck-job sweep (built 2026-12-25, NOT deployed)
+
+Two queue changes, built and tested locally at Devin's direction on
+2026-12-25, deliberately **not pushed**: deployment waits for the 24-job
+customer-path render run through the live app to finish, then ships
+together with the held PWA update above. Files: `lib/config.js`,
+`lib/store.js`, `lib/queue.js`, `app/api/jobs/route.js`,
+`scripts/test-mapping.mjs`, `scripts/test-queue.mjs`, `README.md`.
+
+- **Concurrency 1 → 2 per user.** `LANE.concurrencyPerUser` is now 2 and
+  the queue guard counts a user's rendering jobs against it (previously a
+  boolean any-render check). Nothing else about the lane changed:
+  fair-use delay tiers (0/30/90/240s), 720p / ≤10s caps, models, and
+  pricing are untouched.
+- **Stuck-job sweep.** `sweepStuckJobs` in `lib/queue.js` runs at the top
+  of every `kickQueue` (and the jobs poll route now kicks when a job is
+  rendering, not only queued, so a lone stuck job still gets swept): a
+  job still `rendering` more than 10 minutes after it started is marked
+  `failed` with "Timed out — no progress for 10 minutes" and the lane
+  advances. Found live 2026-12-25: a render sat at progress 55 for 51
+  minutes after its poller died and blocked every job queued behind it.
+  The jobs table has no `updated_at` column, so the sweep keys off
+  `started_at` — sound because a live render is always polled to
+  completion or to the render path's own 10-minute deadline; a row still
+  rendering past that has no living poller. Failed jobs never count
+  against the user, as before.
+- Local proof: `npm test` 12/12 — the mapping harness plus queue proofs
+  in `scripts/test-queue.mjs` (two concurrent renders allowed, third
+  waits, cap is per-user, fair-use wait still gates, stale render swept
+  at the 10-minute threshold, fresh render untouched, swept lane frees
+  the next queued job).
+
+## 55% stall — root cause and fix (built 2026-12-25, NOT deployed)
+
+The lane-boost deploy above would have shipped the sweep, but the full
+23-job customer-path run on 2026-12-25 showed the sweep alone was not
+enough: **10 of 23 jobs stalled at `status='rendering', progress=55,
+error=NULL` and never moved again** (one sat 50+ minutes). Each recovered
+only by being manually marked failed in the database; on re-submission,
+5 of the 10 completed and 5 stalled at exactly 55 again.
+
+**Root cause.** Progress 55 is written in exactly one place:
+`runFal`'s poll loop in `lib/queue.js` sets it on every provider
+`IN_PROGRESS` status. That loop — submit, poll every 5s, fetch the
+result — runs entirely inside the single serverless invocation that
+started the job (`POST /api/jobs` → `after(kickQueue)` →
+`processJob` → `runFal`). Three facts combine to kill it:
+
+- `app/api/jobs/route.js` exports `maxDuration = 300` — the platform
+  kills the invocation at **300 seconds**.
+- `runFal`'s own internal deadline is **10 minutes (600s)** — longer
+  than the invocation can possibly live, so its timeout-and-fail path
+  can *never* execute in production. There is no error, no rejection,
+  no log: the process simply stops existing mid-loop, right after
+  writing progress 55.
+- Nothing else ever re-checks a `rendering` job. `kickQueue` only picks
+  up `queued` jobs, so the orphaned row had no living writer — which is
+  why a database edit by hand was the only recovery.
+
+So any render whose provider-side time (fal queue wait + render) ran
+past ~5 minutes lost its poller and froze at 55; renders that finished
+inside the window completed normally. A 23-job batch congested fal
+enough that ~half the renders crossed 5 minutes — and crossed it again
+on re-submission. Deterministic, not flaky.
+
+**Fix.** Job state no longer depends on any invocation staying alive.
+`sweepStuckJobs` (already running at the top of every `kickQueue`, and
+the dashboard polls `/api/jobs` every 3 seconds) now reconciles a
+stale `rendering` job against the provider's real status before
+failing it. The submit stored `provider_request_id` on the job row;
+fal's status/result URLs rebuild from it (`falStatusUrl` /
+`falResultUrl` in `lib/fal.js`):
+
+- Provider **COMPLETED** → the result is fetched (same
+  `deliverFalResult` path `runFal` uses, R2 copy included) and the job
+  is marked **done** — the finished render is recovered, not thrown
+  away. This is the case the plain sweep got wrong: fal had finished
+  most of the stalled renders; only our poller was dead.
+- Provider **failed** (including COMPLETED-with-error, parsed by the
+  shared `falStatusFailure`) → job marked failed with the provider's
+  own error text.
+- Provider **still working**, or our status check itself fails → job
+  left rendering and re-checked on the next kick — bounded by a hard
+  cap (`RECOVERY_HARD_CAP_MS`, 30 minutes from start): past that, the
+  job fails visibly with the sweep's timeout error no matter what the
+  provider claims.
+- No provider request to check (demo jobs, deaths before submit) →
+  unchanged: failed at the 10-minute mark, as the sweep already did.
+
+Files changed: `lib/queue.js` (recovery in `sweepStuckJobs`,
+`recoverFromProvider`, `runFal` refactored onto the shared helpers),
+`lib/fal.js` (`falStatusUrl`, `falResultUrl`, `extractFalVideoUrl`,
+`falStatusFailure`), `scripts/test-recovery.mjs` (new), and
+`scripts/test-mapping.mjs` (helper checks + recovery subprocess).
+Local proof: `npm test` 16/16, including 9 recovery proofs against a
+mocked fal (no network, $0): recovery-to-done with the provider's URL,
+provider-error failures, IN_PROGRESS → later completion recovered,
+hard-cap failure, status-check-outage tolerance, and an end-to-end
+`kickQueue` that recovers a 51-minute stuck job and drains the queue
+behind it. Ships in the same deploy as the PWA update and the lane
+boost + sweep above.
+
 ## Gates that need Devin's call (Christmas Day, Fri 2026-12-25)
 
 | # | Gate | What it unlocks | Cost |

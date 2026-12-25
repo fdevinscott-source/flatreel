@@ -6,9 +6,18 @@
 // Run: node scripts/test-mapping.mjs   (exit 1 on any failure)
 import fs from 'node:fs';
 import assert from 'node:assert';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import { profileToUser, rowToJob, jobToRow } from '../lib/store.js';
 import { MODELS, getModel, IMAGE_UPLOAD } from '../lib/config.js';
-import { buildFalInput, falEndpointFor } from '../lib/fal.js';
+import {
+  buildFalInput,
+  falEndpointFor,
+  falStatusUrl,
+  falResultUrl,
+  extractFalVideoUrl,
+  falStatusFailure,
+} from '../lib/fal.js';
 import { validateImage, sniffImageType } from '../lib/images.js';
 import { publicJob } from '../lib/public-job.js';
 
@@ -95,6 +104,34 @@ ok('Veo Lite: duration 6s/8s, 720p, silent lane', () => {
 ok('image job without a fetchable URL throws, never fakes it', () => {
   assert.throws(() => buildFalInput(getModel('wan-25'), { prompt: 'p', durationSec: 5, imageUrl: 'x' }, null));
 });
+ok('queue URLs rebuild from endpoint + stored request_id (stuck-job recovery)', () => {
+  const ep = getModel('minimax-hailuo-23').falEndpoint;
+  assert.equal(
+    falStatusUrl(ep, 'req-123'),
+    'https://queue.fal.run/fal-ai/minimax/hailuo-2.3/standard/text-to-video/requests/req-123/status'
+  );
+  assert.equal(
+    falResultUrl(ep, 'req-123'),
+    'https://queue.fal.run/fal-ai/minimax/hailuo-2.3/standard/text-to-video/requests/req-123'
+  );
+});
+ok('result video URL extracted from every known fal body shape', () => {
+  assert.equal(extractFalVideoUrl({ video: { url: 'a' } }), 'a');
+  assert.equal(extractFalVideoUrl({ video_url: 'b' }), 'b');
+  assert.equal(extractFalVideoUrl({ output: { video: { url: 'c' } } }), 'c');
+  assert.equal(extractFalVideoUrl({}), null);
+  assert.equal(extractFalVideoUrl(null), null);
+});
+ok('status failure parsing: COMPLETED can still mean failed', () => {
+  assert.equal(falStatusFailure({ status: 'IN_PROGRESS' }), null);
+  assert.equal(falStatusFailure({ status: 'COMPLETED' }), null);
+  assert.match(
+    falStatusFailure({ status: 'COMPLETED', error: 'bad prompt', error_type: 'validation_error' }),
+    /validation_error.*bad prompt/
+  );
+  assert.match(falStatusFailure({ status: 'ERROR' }), /failed render/);
+  assert.match(falStatusFailure({ status: 'FAILED' }), /failed render/);
+});
 
 console.log('— image validation —');
 const png = Buffer.concat([Buffer.from([0x89,0x50,0x4e,0x47,0x0d,0x0a,0x1a,0x0a]), Buffer.alloc(64)]);
@@ -124,6 +161,30 @@ ok('storage reference never reaches the client', () => {
   assert.equal(pub.hasImage, true);
   assert(!JSON.stringify(pub).includes('secret'));
   assert.equal(publicJob({ id: 'j9', imageUrl: null }).hasImage, false);
+});
+
+console.log('— queue behavior (subprocess: local store, demo mode) —');
+ok('queue proofs pass: concurrency cap 2 + stuck-job sweep', () => {
+  const res = spawnSync(
+    process.execPath,
+    [fileURLToPath(new URL('./test-queue.mjs', import.meta.url))],
+    { encoding: 'utf8' }
+  );
+  if (res.stdout) process.stdout.write(res.stdout);
+  if (res.status !== 0 && res.stderr) process.stderr.write(res.stderr);
+  assert.equal(res.status, 0, 'scripts/test-queue.mjs failed');
+});
+
+console.log('— stuck-job recovery (subprocess: local store, mocked fal) —');
+ok('recovery proofs pass: provider status settles dead-poller jobs', () => {
+  const res = spawnSync(
+    process.execPath,
+    [fileURLToPath(new URL('./test-recovery.mjs', import.meta.url))],
+    { encoding: 'utf8' }
+  );
+  if (res.stdout) process.stdout.write(res.stdout);
+  if (res.status !== 0 && res.stderr) process.stderr.write(res.stderr);
+  assert.equal(res.status, 0, 'scripts/test-recovery.mjs failed');
 });
 
 console.log(`\nALL ${n} CHECKS PASSED`);

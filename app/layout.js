@@ -5,6 +5,26 @@ export const metadata = {
   title: `${PRODUCT_NAME} — Unlimited AI video. One flat price. No credits.`,
   description:
     'Generate AI video for one flat monthly price. No credits, no expiry, no per-render meters. Failed generations never cost you anything.',
+  // Installable-app wiring (PWA): the manifest itself lives in
+  // app/manifest.js (auto-linked by Next). Icons are served by
+  // app/icons/[file]/route.js from lib/icon-data.js.
+  applicationName: PRODUCT_NAME,
+  icons: {
+    icon: [
+      { url: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/icons/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
+  appleWebApp: {
+    capable: true,
+    title: PRODUCT_NAME,
+    statusBarStyle: 'black-translucent',
+  },
+};
+
+export const viewport = {
+  themeColor: '#0b0e14',
 };
 
 export default function RootLayout({ children }) {
