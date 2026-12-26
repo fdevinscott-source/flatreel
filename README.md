@@ -287,6 +287,57 @@ same swap. Still carrying the old line, outside this sweep's scope:
 `app/dashboard/page.js` (2 spots) and `app/terms/page.js` (1 spot) —
 flagged for Devin's word before any edit, the Terms line especially.
 
+## Server worker + atomic job claim (Phase A — DEPLOYED 2026-12-26; worker NOT yet live)
+
+The render-poller migration the Scenes spec priced as Phase 5, built
+foundation-first at Devin's direction ("do it right and triple check
+your work") after the Contabo VPS (vmi3875412) was proven reachable by
+SSH key on 2026-12-26. Shipped in commit
+`4a8ba5acbcd93cbace5c218db04c85b163ef9f27`; `npm test` **18/18**.
+
+- **Atomic job claim (`store.claimJob`).** Until now the only
+  double-processing guard was an in-process boolean in `lib/queue.js`,
+  which cannot span processes — a second poller could have picked the
+  same queued job and double-submitted it to fal (a double bill). The
+  claim is a conditional transition `queued → rendering`: on Supabase,
+  one `UPDATE ... WHERE id = ? AND status = 'queued'` (atomic in
+  Postgres; no schema change — `status` + `started_at` already carry
+  the claim); on the local JSON backend, an await-free check-and-set.
+  Exactly one claimer gets the row; everyone else gets null.
+  `kickQueue` now claims before running, and the render lifecycle
+  itself was extracted unchanged into the exported `runClaimedJob`,
+  shared by the Vercel drain and the worker so they cannot drift.
+- **The worker (`worker/`).** A long-running Node process for the VPS:
+  polls the jobs table, claims atomically, runs `runClaimedJob` (no
+  300s invocation cap — the 55%-stall class retired at the root for
+  jobs it owns), and runs the same stuck-job sweep on a 30s interval
+  as a safety net. Config is env-only (`SUPABASE_URL` /
+  `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `FAL_KEY`,
+  optional `R2_*` + `WORKER_*` tuning); it refuses to start with
+  missing env (one clear log line, exit 1) and `--dry-config` checks
+  presence without printing values. systemd unit:
+  `worker/flatreel-worker.service`. Full runbook: `worker/README.md`.
+- **Behavior with only the Vercel poller running is unchanged** — the
+  claim writes exactly the render-start row the serial drain always
+  wrote (status rendering, progress 5, started_at), and all 16
+  pre-existing checks pass untouched alongside the new ones.
+- **Tests:** `scripts/test-claim.mjs` (5 proofs: claim shape, second
+  claim null, same-tick race → exactly one winner, done/unknown null,
+  lane accounting) and `scripts/test-worker.mjs` (4 proofs: drain to
+  done with one submit per job; **two racing workers, 4 jobs, exactly
+  4 submits**; provider failure settles failed with its error;
+  `--dry-config` exit codes + no value leakage), both wired into
+  `npm test` the same way as the queue/recovery suites.
+- **Box staging (Phase A):** worker code + production deps installed
+  at `/opt/flatreel-worker` on the VPS, unit installed and
+  `systemd-analyze verify`-clean, **service NOT enabled and NOT
+  started**.
+- **Phase B (remaining, parent-driven):** place
+  `/etc/flatreel-worker.env` with the live values on the box →
+  `--dry-config` OK → `systemctl enable --now flatreel-worker` →
+  proof render through the live site's front door → only then
+  consider retiring the Vercel `after(kickQueue)` kicks (separate go).
+
 ## Gates that need Devin's call (Christmas Day, Fri 2026-12-25)
 
 | # | Gate | What it unlocks | Cost |
