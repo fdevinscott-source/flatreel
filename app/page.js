@@ -46,9 +46,9 @@ export default function Home() {
             </p>
           </div>
           <div className="card">
-            <h3>One render at a time</h3>
+            <h3>Two renders at a time</h3>
             <p>
-              The Relaxed Lane renders one clip at a time per account, at 720p, up to 10
+              The Relaxed Lane renders two clips at a time per account, at 720p, up to 10
               seconds per clip. On very heavy days, fair-use pacing adds a short wait between
               renders — it never cuts you off.
             </p>
@@ -97,7 +97,7 @@ export default function Home() {
             <li>
               <strong>Unlimited</strong> Relaxed Lane generations — no credits, ever
             </li>
-            <li>720p clips up to 10 seconds, one render at a time</li>
+            <li>720p clips up to 10 seconds, two renders at a time</li>
             <li>All included models, switch freely</li>
             <li>
               <strong>Failed renders always free</strong> — nothing is metered
@@ -120,7 +120,7 @@ export default function Home() {
         <dl className="faq">
           <dt>Is it really unlimited?</dt>
           <dd>
-            Unlimited generations, yes. The pace is the deal: one render at a time in the
+            Unlimited generations, yes. The pace is the deal: two renders at a time in the
             Relaxed Lane, 720p, up to 10 seconds a clip, with fair-use pacing on heavy days.
             We publish the limits instead of hiding a meter.
           </dd>

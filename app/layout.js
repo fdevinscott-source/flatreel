@@ -56,7 +56,7 @@ export default function RootLayout({ children }) {
         <footer className="site-footer">
           <p>
             {PRODUCT_NAME} — one flat price, no credits, ever. Unlimited generations run in the
-            Relaxed Lane (720p, up to 10s, one render at a time, fair-use pacing). Failed renders
+            Relaxed Lane (720p, up to 10s, two renders at a time, fair-use pacing). Failed renders
             are always free.
           </p>
           <p className="legal-links">
