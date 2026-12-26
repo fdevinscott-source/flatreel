@@ -2,11 +2,9 @@ import { NextResponse, after } from 'next/server';
 import * as store from '../../../lib/store.js';
 import { readSession } from '../../../lib/auth.js';
 import { canGenerate } from '../../../lib/billing.js';
-import { getModel, LANE, isDemoMode, supabaseConfigured } from '../../../lib/config.js';
-import { checkPrompt } from '../../../lib/moderation.js';
 import { fairUseDelaySeconds, lanePaceLabel } from '../../../lib/fairuse.js';
 import { kickQueue } from '../../../lib/queue.js';
-import { storeImage, validateImage } from '../../../lib/images.js';
+import { createRenderForUser } from '../../../lib/create-render.js';
 import { publicJob } from '../../../lib/public-job.js';
 
 // A live fal render can run minutes; give the queue-draining invocation room.
@@ -35,8 +33,23 @@ export async function GET() {
       await kickQueue();
     });
   }
+  // Scene renders are ordinary jobs; label them with their project title
+  // so the Queue panel can say which film a render belongs to.
+  const titleBySceneId = {};
+  for (const job of jobs) {
+    if (!job.projectSceneId || titleBySceneId[job.projectSceneId] !== undefined) continue;
+    titleBySceneId[job.projectSceneId] = null;
+    const scene = await store.getScene(job.projectSceneId).catch(() => null);
+    if (scene) {
+      const project = await store.getProject(scene.projectId).catch(() => null);
+      if (project && project.userId === user.id) titleBySceneId[job.projectSceneId] = project.title;
+    }
+  }
   return NextResponse.json({
-    jobs: jobs.map(publicJob),
+    jobs: jobs.map((j) => ({
+      ...publicJob(j),
+      projectTitle: j.projectSceneId ? titleBySceneId[j.projectSceneId] : null,
+    })),
     fairUse: {
       jobsToday,
       nextDelaySeconds: fairUseDelaySeconds(jobsToday),
@@ -57,6 +70,8 @@ export async function POST(req) {
 
   // Accept multipart/form-data (dashboard, with optional image file) and
   // plain JSON (text-only API callers) — text-only still works either way.
+  // All validation/moderation/storage/fair-use lives in the one creation
+  // path (lib/create-render.js), shared with scene renders.
   let prompt, modelId, durationSec, imageFile = null;
   const contentType = req.headers.get('content-type') || '';
   if (contentType.includes('multipart/form-data')) {
@@ -71,77 +86,14 @@ export async function POST(req) {
     ({ prompt, modelId, durationSec } = await req.json().catch(() => ({})));
   }
 
-  const cleanPrompt = String(prompt || '').trim();
-  if (cleanPrompt.length < 3 || cleanPrompt.length > 1000) {
-    return NextResponse.json(
-      { error: 'Describe your clip in 3–1000 characters.' },
-      { status: 400 }
-    );
+  const result = await createRenderForUser(user, { prompt, modelId, durationSec, imageFile });
+  if (result.error) {
+    return NextResponse.json({ error: result.error }, { status: result.status });
   }
-  const mod = checkPrompt(cleanPrompt);
-  if (!mod.ok) return NextResponse.json({ error: mod.reason }, { status: 400 });
-
-  const model = getModel(modelId);
-  const duration = LANE.durations.includes(Number(durationSec))
-    ? Number(durationSec)
-    : LANE.durations[LANE.durations.length - 1];
-  if (duration > LANE.maxDurationSec) {
-    return NextResponse.json(
-      { error: `The relaxed lane caps clips at ${LANE.maxDurationSec} seconds.` },
-      { status: 400 }
-    );
-  }
-
-  // Optional first-frame image (image-to-video).
-  let imageUrl = null;
-  if (imageFile) {
-    if (!model.supportsImage || !model.falImageEndpoint) {
-      return NextResponse.json(
-        { error: `${model.label} does not support image-to-video. Pick another model or remove the image.` },
-        { status: 400 }
-      );
-    }
-    if (!isDemoMode() && !supabaseConfigured()) {
-      // Live renders fetch the image from Supabase Storage; local disk on
-      // Vercel is ephemeral and unreachable by fal. Say so, don't fake it.
-      return NextResponse.json(
-        { error: 'Image-to-video needs image storage configured (Supabase) before it can run live. Text renders still work.' },
-        { status: 503 }
-      );
-    }
-    const buffer = Buffer.from(await imageFile.arrayBuffer());
-    const check = validateImage(buffer, imageFile.type || null);
-    if (!check.ok) return NextResponse.json({ error: check.error }, { status: 400 });
-    try {
-      imageUrl = await storeImage(user.id, buffer, check.contentType);
-    } catch (err) {
-      console.error('[jobs] image store failed', err);
-      return NextResponse.json(
-        { error: 'Could not store that image. Try again.' },
-        { status: 500 }
-      );
-    }
-  }
-
-  // Fair-use wait: heavy days start later, never blocked (research §2 #5).
-  const jobsToday = await store.countUserJobsToday(user.id);
-  const delay = fairUseDelaySeconds(jobsToday);
-  const readyAt = new Date(Date.now() + delay * 1000).toISOString();
-
-  const job = await store.createJob({
-    userId: user.id,
-    prompt: cleanPrompt,
-    modelId: model.id,
-    durationSec: duration,
-    status: 'queued',
-    demo: isDemoMode(),
-    imageUrl,
-    readyAt,
-  });
 
   after(async () => {
     await kickQueue();
   });
 
-  return NextResponse.json({ job: publicJob(job) }, { status: 201 });
+  return NextResponse.json({ job: publicJob(result.job) }, { status: 201 });
 }

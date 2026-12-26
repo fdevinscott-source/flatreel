@@ -8,7 +8,7 @@ import fs from 'node:fs';
 import assert from 'node:assert';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { profileToUser, rowToJob, jobToRow } from '../lib/store.js';
+import { profileToUser, rowToJob, jobToRow, rowToProject, projectToRow, rowToScene, sceneToRow } from '../lib/store.js';
 import { MODELS, getModel, IMAGE_UPLOAD } from '../lib/config.js';
 import {
   buildFalInput,
@@ -54,20 +54,73 @@ ok('rowToJob/jobToRow round-trip every jobs column the app writes', () => {
     userId: 'u1', prompt: 'p', modelId: 'wan-25', durationSec: 10,
     status: 'queued', progress: 0, resultUrl: null,
     imageUrl: 'supabase://uploads/u1/x.png', error: null,
-    providerRequestId: null, demo: false,
+    providerRequestId: null, projectSceneId: 'scene-1', demo: false,
     readyAt: '2026-12-25T00:00:00Z', startedAt: null, finishedAt: null,
   };
   const row = jobToRow(job);
   for (const col of Object.keys(row)) assert(jobCols.includes(col), `jobToRow emits unknown column ${col}`);
   assert.equal(row.image_url, 'supabase://uploads/u1/x.png');
+  assert.equal(row.project_scene_id, 'scene-1');
   const back = rowToJob({ id: 'j1', created_at: '2026-12-25T00:00:00Z', ...row });
   for (const [k, v] of Object.entries(job)) assert.deepEqual(back[k], v, `round-trip ${k}`);
 });
 ok('schema has private uploads bucket + image_url + stripe unique index', () => {
   assert(schema.includes("'uploads'") && schema.includes('false'));
   assert(jobCols.includes('image_url'));
+  assert(jobCols.includes('project_scene_id'));
   assert(schema.includes('profiles_stripe_customer_idx'));
   assert(schema.includes('enable row level security'));
+});
+
+console.log('— scenes: schema.sql + scenes-migration.sql vs store.js mappers —');
+const migration = fs.readFileSync(new URL('../supabase/scenes-migration.sql', import.meta.url), 'utf8');
+function tableColumnsIn(text, table) {
+  const m = text.match(new RegExp(`create table if not exists public\\.${table} \\(([\\s\\S]*?)\\n\\);`));
+  assert(m, `${table} table found`);
+  return [...m[1].matchAll(/^\s{2}([a-z_]+)\s/gm)]
+    .map((x) => x[1])
+    .filter((c) => !['unique', 'primary', 'constraint', 'foreign', 'check'].includes(c));
+}
+const projectCols = tableColumnsIn(schema, 'projects');
+const sceneCols = tableColumnsIn(schema, 'project_scenes');
+console.log('  projects:      ', projectCols.join(', '));
+console.log('  project_scenes:', sceneCols.join(', '));
+ok('schema.sql and scenes-migration.sql define identical projects/project_scenes', () => {
+  assert.deepEqual(tableColumnsIn(migration, 'projects'), projectCols);
+  assert.deepEqual(tableColumnsIn(migration, 'project_scenes'), sceneCols);
+  assert(migration.includes("'projects'"), 'migration creates the projects bucket');
+  assert(migration.includes('enable row level security'));
+});
+ok('rowToProject/projectToRow round-trip every projects column the app writes', () => {
+  const project = {
+    userId: 'u1', title: 'My film', stitchStatus: 'done', stitchError: null,
+    outputRef: 'supabase://projects/u1/p1.mp4', outputDurationSec: 12.5,
+    outputBytes: 12345, stitchRequestedAt: '2026-12-26T00:00:00Z',
+    stitchedAt: '2026-12-26T00:01:00Z', outputExpiresAt: '2027-01-25T00:01:00Z',
+  };
+  const row = projectToRow(project);
+  for (const col of Object.keys(row)) assert(projectCols.includes(col), `projectToRow emits unknown column ${col}`);
+  // Postgres returns numeric/bigint as strings; the mapper must hand back numbers.
+  const back = rowToProject({
+    id: 'p1', created_at: '2026-12-26T00:00:00Z',
+    ...row, output_duration_sec: '12.5', output_bytes: '12345',
+  });
+  for (const [k, v] of Object.entries(project)) assert.deepEqual(back[k], v, `round-trip ${k}`);
+});
+ok('rowToScene/sceneToRow round-trip every project_scenes column the app writes', () => {
+  const scene = {
+    projectId: 'p1', position: 2, prompt: 'a scene', modelId: 'wan-25',
+    durationSec: 10, imageUrl: 'supabase://uploads/u1/x.png', headTrimMs: 500,
+    currentJobId: 'j7',
+  };
+  const row = sceneToRow(scene);
+  for (const col of Object.keys(row)) assert(sceneCols.includes(col), `sceneToRow emits unknown column ${col}`);
+  const back = rowToScene({ id: 's1', created_at: '2026-12-26T00:00:00Z', ...row });
+  for (const [k, v] of Object.entries(scene)) assert.deepEqual(back[k], v, `round-trip ${k}`);
+});
+ok('schema has private projects bucket for stitched outputs', () => {
+  assert(schema.includes("'projects'"));
+  assert(schema.includes('video/mp4'));
 });
 
 console.log('— fal request shaping (verified 2026-12-24) —');
@@ -209,6 +262,18 @@ ok('worker proofs pass: claim → run → complete, no double-submit', () => {
   if (res.stdout) process.stdout.write(res.stdout);
   if (res.status !== 0 && res.stderr) process.stderr.write(res.stderr);
   assert.equal(res.status, 0, 'scripts/test-worker.mjs failed');
+});
+
+console.log('— scenes (subprocess: local store, demo mode, real ffmpeg) —');
+ok('scenes proofs pass: caps, roll-up, fan-out fair-use, demo stitch, ffmpeg stitch', () => {
+  const res = spawnSync(
+    process.execPath,
+    [fileURLToPath(new URL('./test-scenes.mjs', import.meta.url))],
+    { encoding: 'utf8' }
+  );
+  if (res.stdout) process.stdout.write(res.stdout);
+  if (res.status !== 0 && res.stderr) process.stderr.write(res.stderr);
+  assert.equal(res.status, 0, 'scripts/test-scenes.mjs failed');
 });
 
 console.log(`\nALL ${n} CHECKS PASSED`);

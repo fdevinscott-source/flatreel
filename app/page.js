@@ -60,6 +60,14 @@ export default function Home() {
               until it's right — that's the whole point of flat.
             </p>
           </div>
+          <div className="card">
+            <h3>Scenes: build a whole film</h3>
+            <p>
+              String up to 30 clips — up to 5 minutes of scenes — into a project, render
+              them in the same lane, and stitch them into one downloadable MP4 at 720p.
+              Stitched films are kept for 30 days; your scenes and clips stay.
+            </p>
+          </div>
         </div>
         <div className="cards">
           {MODELS.map((m) => (

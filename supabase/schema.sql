@@ -38,6 +38,8 @@ create table if not exists public.jobs (
 
 -- Columns added after first release (no-ops on a fresh install):
 alter table public.jobs add column if not exists image_url text;
+-- (jobs.project_scene_id is added in the Scenes section below — its foreign
+-- key needs public.project_scenes to exist first.)
 -- Enodare Wear marketing opt-in. The live value is stored in Supabase Auth
 -- user_metadata (marketingOptIn) at signup — no migration was run against the
 -- live database; this column records the intended schema for a future backfill.
@@ -74,3 +76,73 @@ on conflict (id) do update
   set public = false,
       file_size_limit = 4194304,
       allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'];
+
+-- ─── Scenes: multi-clip projects (added 2026-12-26) ─────────────────────────
+-- A project is an ordered list of scenes; each scene OWNS its render spec
+-- and spawns ordinary jobs rows as attempts (project_scenes.current_job_id
+-- points at the live attempt; jobs.project_scene_id points back). Render
+-- state is DERIVED from those jobs on read — the only state stored on the
+-- project itself is the stitch lifecycle, because stitch work is not a job
+-- (every jobs consumer assumes fal provider semantics). Same statements
+-- live in supabase/scenes-migration.sql for existing databases.
+-- RLS posture matches jobs: enabled, no public policies, service-role only.
+
+create table if not exists public.projects (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.profiles (id) on delete cascade,
+  title text not null,
+  stitch_status text not null default 'none',
+  stitch_error text,
+  output_ref text,
+  output_duration_sec numeric,
+  output_bytes bigint,
+  created_at timestamptz not null default now(),
+  stitch_requested_at timestamptz,
+  stitched_at timestamptz,
+  output_expires_at timestamptz
+);
+
+create table if not exists public.project_scenes (
+  id uuid primary key default gen_random_uuid(),
+  project_id uuid not null references public.projects (id) on delete cascade,
+  position int not null,
+  prompt text not null,
+  model_id text not null,
+  duration_sec int not null,
+  image_url text,
+  head_trim_ms int not null default 0,
+  current_job_id uuid references public.jobs (id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique (project_id, position)
+);
+
+alter table public.jobs add column if not exists project_scene_id uuid references public.project_scenes (id) on delete set null;
+
+create index if not exists projects_user_created_idx on public.projects (user_id, created_at desc);
+create index if not exists projects_stitch_status_idx on public.projects (stitch_status, stitch_requested_at);
+create index if not exists project_scenes_project_idx on public.project_scenes (project_id, position);
+create index if not exists jobs_project_scene_idx on public.jobs (project_scene_id);
+
+alter table public.projects enable row level security;
+alter table public.project_scenes enable row level security;
+
+grant all on public.projects to service_role;
+grant all on public.project_scenes to service_role;
+
+-- Private bucket for stitched project outputs. Max-size output is ~85 MB
+-- (300s at the manual final's ~2.3 Mbps); the bucket limit sits above that.
+-- Outputs are retained 30 days (projects.output_expires_at), then the
+-- worker deletes the object; downloads go through the owner-checked
+-- /api/projects/[id]/output route minting short-lived signed URLs.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values (
+  'projects',
+  'projects',
+  false,
+  157286400,
+  array['video/mp4']
+)
+on conflict (id) do update
+  set public = false,
+      file_size_limit = 157286400,
+      allowed_mime_types = array['video/mp4'];

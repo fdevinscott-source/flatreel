@@ -1,4 +1,8 @@
-// FlatReel server worker — the render poller as a long-running process.
+// FlatReel server worker — the render poller as a long-running process,
+// plus the Scenes stitch loop (worker/stitch.js): projects whose scenes
+// are all rendered get claimed here and joined into one MP4 with local
+// ffmpeg — per-clip head trims, 1280×720/24fps conform, 30-day output
+// retention — work that needs frame-level control and no invocation cap.
 //
 // WHY THIS EXISTS: on Vercel the queue loop runs inside request
 // invocations capped at maxDuration 300s, while a fal render can take
@@ -48,6 +52,7 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import * as store from '../lib/store.js';
 import { pickNextJob, runClaimedJob, sweepStuckJobs } from '../lib/queue.js';
+import { createStitcher } from './stitch.js';
 
 // The app reads the Supabase URL from NEXT_PUBLIC_SUPABASE_URL (a Next.js
 // naming artifact); the worker's env file uses the plainer SUPABASE_URL.
@@ -84,6 +89,7 @@ export function createWorker(opts = {}) {
   const maxConcurrent = opts.maxConcurrent ?? intEnv('WORKER_MAX_CONCURRENT', 4);
   const sweepMs = opts.sweepMs ?? intEnv('WORKER_SWEEP_MS', 30000);
   const inflight = new Set();
+  const stitcher = createStitcher({ log, logErr });
   let lastSweepAt = 0;
   let stopping = false;
 
@@ -96,6 +102,12 @@ export function createWorker(opts = {}) {
       if (swept > 0) log(`sweep settled ${swept} stuck job(s)`);
     } catch (err) {
       logErr('sweep error', err);
+    }
+    try {
+      const expired = await stitcher.sweepExpiredOutputs();
+      if (expired > 0) log(`retention sweep removed ${expired} expired stitch output(s)`);
+    } catch (err) {
+      logErr('retention sweep error', err);
     }
   }
 
@@ -126,6 +138,14 @@ export function createWorker(opts = {}) {
       inflight.add(p);
       p.finally(() => inflight.delete(p));
     }
+    // Stitches claim on the same pass — they are worker work too, just
+    // not jobs rows. stitchTick starts them without awaiting (an encode
+    // can run minutes; the render loop must not block behind it).
+    try {
+      await stitcher.stitchTick();
+    } catch (err) {
+      logErr('stitch tick error', err);
+    }
     return started;
   }
 
@@ -145,6 +165,7 @@ export function createWorker(opts = {}) {
       if (!stopping) await sleep(pollMs);
     }
     await Promise.allSettled([...inflight]);
+    await stitcher.drain();
     log('stopped');
   }
 
@@ -156,8 +177,12 @@ export function createWorker(opts = {}) {
     await maybeSweep(true);
     for (;;) {
       await tick();
-      if (inflight.size === 0) break;
-      await Promise.race([...inflight]);
+      if (inflight.size === 0 && stitcher.inflightCount() === 0) break;
+      await Promise.race([
+        ...inflight,
+        // stitch promises are not exposed individually; poll the count
+        ...(stitcher.inflightCount() > 0 ? [sleep(200)] : []),
+      ]);
     }
   }
 
@@ -165,7 +190,7 @@ export function createWorker(opts = {}) {
     stopping = true;
   }
 
-  return { tick, run, runOnce, stop, inflightCount: () => inflight.size };
+  return { tick, run, runOnce, stop, stitcher, inflightCount: () => inflight.size };
 }
 
 async function main() {

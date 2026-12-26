@@ -1,5 +1,5 @@
 [Unit]
-Description=FlatReel render worker — polls the Supabase jobs table, claims jobs atomically, runs the fal render lifecycle (lib/queue.js runClaimedJob)
+Description=FlatReel render + stitch worker — polls the Supabase jobs table, claims jobs atomically, runs the fal render lifecycle (lib/queue.js runClaimedJob); claims queued project stitches and joins scene clips with local ffmpeg (worker/stitch.js)
 After=network-online.target
 Wants=network-online.target
 

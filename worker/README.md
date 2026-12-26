@@ -57,14 +57,50 @@ node worker/index.js --once    # drain startable jobs once, then exit
 SIGTERM/SIGINT stop new claims and let in-flight renders settle
 before exit.
 
-## Phase B (go-live, deliberately NOT done in Phase A)
+## Phase B (go-live) — DONE Dec 26, 2026 (parent-executed)
 
-1. Write `/etc/flatreel-worker.env` on the box with the live
-   Supabase + fal values (the same values Vercel holds).
-2. `node worker/index.js --dry-config` on the box → OK.
-3. `systemctl enable --now flatreel-worker`, watch
-   `journalctl -u flatreel-worker -f`.
-4. Proof render through the live site's front door; confirm the
-   worker claimed it and the clip lands done.
-5. Only after the worker is proven: consider retiring the Vercel
-   `after(kickQueue)` kicks (separate change, separate go).
+1. `/etc/flatreel-worker.env` written on the box (mode 600) with the live
+   Supabase values and a dedicated fal key ("FlatReel Worker").
+2. Box upgraded to Node v22 (supabase-js needs its native WebSocket).
+3. `systemctl enable --now flatreel-worker` — active; proof render
+   inserted directly into the queue was claimed in 1.4s and settled done.
+4. Both pollers (Vercel kicks + this worker) coexist under the atomic
+   claim. Retiring the Vercel kicks remains a separate decision.
+
+## Scenes stitcher (added Dec 26, 2026)
+
+`worker/stitch.js` runs inside the same worker process and service:
+
+- **Claim:** when a user requests a stitch (`POST /api/projects/:id/stitch`
+  sets `stitch_status = 'queued'`), the worker claims it atomically
+  (`claimStitch`: queued → stitching) — caps: 1 active stitch per user,
+  2 per box. Stitching is project state, never a jobs row.
+- **Gate:** every scene's current job must be `done`; otherwise the stitch
+  settles `failed` with the reason — never a silent hang. ffmpeg errors
+  settle the same way (reason truncated to 300 chars).
+- **Build:** scene clips are downloaded to a temp dir (fal result URL,
+  with recovery from the stored provider request id if the URL expired),
+  probed, and joined in ONE ffmpeg pass: per-clip head-trim
+  (`head_trim_ms` — 500ms for image-to-video scenes, which kills the
+  input-photo leak; 0 for text scenes), conform to **1280×720 / 24fps**
+  (scale + pad), audio normalized to 48kHz stereo AAC (silence
+  synthesized for clips with no audio track), full re-encode
+  (libx264 CRF 20). A probed total over 330s is refused.
+- **Output:** the stitched MP4 goes to the private Supabase Storage bucket
+  `projects` at `<userId>/<projectId>.mp4` (local fallback: bytes under
+  `DATA_DIR/project-outputs/`), and the project row records the ref,
+  probed duration/bytes, and `output_expires_at = stitched_at + 30 days`.
+  Downloads are owner-checked and served via short-lived signed URLs.
+- **Retention (30 days, enforced):** the stitch tick also sweeps expired
+  outputs — the stored file is deleted and the project's output fields
+  are cleared, so an expired film must be re-stitched (the scenes and
+  their clips are untouched). The download route answers 410 after
+  expiry.
+- **Demo mode:** settles `done` with the labeled `demo://placeholder`
+  ref — the app shows it as the demo clip, never as a real stitched film.
+
+The Scenes schema lives in `supabase/schema.sql` (canonical) and
+`supabase/scenes-migration.sql` (the standalone migration for the live
+database). Until that migration is applied, the stitcher's project
+queries return empty and the worker idles exactly as before — renders
+are unaffected.

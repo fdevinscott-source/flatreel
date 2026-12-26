@@ -287,7 +287,7 @@ same swap. Still carrying the old line, outside this sweep's scope:
 `app/dashboard/page.js` (2 spots) and `app/terms/page.js` (1 spot) —
 flagged for Devin's word before any edit, the Terms line especially.
 
-## Server worker + atomic job claim (Phase A — DEPLOYED 2026-12-26; worker NOT yet live)
+## Server worker + atomic job claim (Phase A — DEPLOYED 2026-12-26; Phase B live the same night)
 
 The render-poller migration the Scenes spec priced as Phase 5, built
 foundation-first at Devin's direction ("do it right and triple check
@@ -330,13 +330,60 @@ SSH key on 2026-12-26. Shipped in commit
   `npm test` the same way as the queue/recovery suites.
 - **Box staging (Phase A):** worker code + production deps installed
   at `/opt/flatreel-worker` on the VPS, unit installed and
-  `systemd-analyze verify`-clean, **service NOT enabled and NOT
-  started**.
-- **Phase B (remaining, parent-driven):** place
-  `/etc/flatreel-worker.env` with the live values on the box →
-  `--dry-config` OK → `systemctl enable --now flatreel-worker` →
-  proof render through the live site's front door → only then
-  consider retiring the Vercel `after(kickQueue)` kicks (separate go).
+  `systemd-analyze verify`-clean.
+- **Phase B (DONE Dec 26, 2026, parent-executed):** env placed at
+  `/etc/flatreel-worker.env` (mode 600; dedicated fal key "FlatReel
+  Worker"), box upgraded to Node v22, service enabled + active, proof
+  render claimed in 1.4s and settled done. Retiring the Vercel
+  `after(kickQueue)` kicks remains a separate decision.
+
+## Scenes — multi-scene projects + stitching (BUILT 2026-12-26; migration pending)
+
+Devin approved the build ("Build it now") off `scenes-spec.md`. A
+**project** is an ordered set of **scenes**; each scene renders as an
+ordinary job through the one creation path (`lib/create-render.js`,
+extracted from the jobs route — moderation, validation, fair-use
+readyAt, billing all identical), and the box worker stitches the
+finished clips into one film.
+
+- **Data:** `projects` + `project_scenes` tables and a nullable
+  `jobs.project_scene_id` link, in `supabase/schema.sql` (canonical)
+  and `supabase/scenes-migration.sql` (standalone migration for the
+  live database — **parent applies it; until then the Projects API
+  answers 503 "Projects are not available yet." and ordinary renders
+  are unaffected**: `jobToRow` omits the new column while it is null).
+- **Caps (server-side):** 30 scenes/project, 300s total requested
+  duration; stitched output hard-capped at 330s probed.
+- **Status is derived, never stored:** draft / building / rendering /
+  partial / ready, with the stitch overlay (stitching / stitched /
+  stitch-failed + reason).
+- **Stitch (worker):** atomic claim, one ffmpeg pass — per-clip
+  head-trim (500ms for image-to-video scenes — kills the input-photo
+  leak; 0 for text), conform to 1280×720/24fps with full re-encode,
+  audio normalized (silence synthesized for silent clips) — output to
+  the private Supabase Storage bucket `projects`, **retained 30 days**
+  (sweep deletes the file and clears the output fields; download route
+  answers 410 after expiry). Failures settle `stitch_status='failed'`
+  with the reason — never a silent hang. Runbook: `worker/README.md`.
+- **UI:** dashboard Projects panel + `/dashboard/projects/[id]` builder
+  (add/edit/reorder scenes with prompt, model, duration, optional
+  start image; Render all / per-scene render; live per-scene status;
+  stitch + download). The shared render form was extracted to
+  `app/dashboard/render-form.js`; the dashboard's two stale "one render
+  at a time" lines now say two (the Terms page line is unchanged —
+  Devin's call).
+- **Tests:** `scripts/test-scenes.mjs` (12 proofs: store CRUD, caps,
+  head-trim defaults, roll-up matrix, stitch claim race, fan-out
+  through the creation path incl. fair-use stagger, demo stitch
+  end-to-end, stitch-arg construction, and a **real ffmpeg stitch** of
+  two synthetic mixed-spec clips) + 4 new mapping checks (schema parity
+  between schema.sql and the migration; project/scene/job mapper
+  round-trips). `npm test` **23/23**. A demo-mode HTTP smoke test ran
+  the whole flow (signup → project → scenes → render → ready → stitch
+  → download redirect) against the production build.
+- **Phase C (parent):** apply `supabase/scenes-migration.sql` in the
+  Supabase dashboard, then run the live end-to-end stitched proof
+  through the front door with the native-fps join audit.
 
 ## Gates that need Devin's call (Christmas Day, Fri 2026-12-25)
 

@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import RenderForm from './render-form.js';
+import { projectStatusLabel } from './project-status.js';
 
 export default function DashboardPage() {
   const router = useRouter();
@@ -10,16 +12,10 @@ export default function DashboardPage() {
   const [billingWired, setBillingWired] = useState(false);
   const [config, setConfig] = useState(null);
   const [jobs, setJobs] = useState([]);
+  const [projects, setProjects] = useState([]);
   const [fairUse, setFairUse] = useState(null);
-  const [prompt, setPrompt] = useState('');
-  const [modelId, setModelId] = useState('');
-  const [durationSec, setDurationSec] = useState(10);
-  const [imageFile, setImageFile] = useState(null);
-  const [imagePreview, setImagePreview] = useState('');
-  const fileRef = useRef(null);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [busy, setBusy] = useState(false);
   const [subBusy, setSubBusy] = useState(false);
   const pollRef = useRef(null);
 
@@ -31,12 +27,18 @@ export default function DashboardPage() {
     setFairUse(data.fairUse || null);
   }, []);
 
+  const loadProjects = useCallback(async () => {
+    const res = await fetch('/api/projects');
+    if (!res.ok) return; // projects surface unavailable — panel just stays empty
+    const data = await res.json();
+    setProjects(data.projects || []);
+  }, []);
+
   useEffect(() => {
     (async () => {
       const cfgRes = await fetch('/api/config');
       const cfg = await cfgRes.json();
       setConfig(cfg);
-      setModelId(cfg.models?.[0]?.id || '');
 
       const meRes = await fetch('/api/auth/me');
       if (!meRes.ok) {
@@ -48,6 +50,7 @@ export default function DashboardPage() {
       setCanGenerate(me.canGenerate);
       setBillingWired(me.billingWired);
       await loadJobs();
+      await loadProjects();
 
       // Returning from Stripe Checkout?
       const params = new URLSearchParams(window.location.search);
@@ -70,7 +73,7 @@ export default function DashboardPage() {
         window.history.replaceState({}, '', '/dashboard');
       }
     })();
-  }, [loadJobs, router]);
+  }, [loadJobs, loadProjects, router]);
 
   // Poll while anything is queued or rendering.
   useEffect(() => {
@@ -80,58 +83,27 @@ export default function DashboardPage() {
     return () => clearInterval(pollRef.current);
   }, [jobs, loadJobs]);
 
-  function pickImage(e) {
-    const f = e.target.files?.[0] || null;
-    setError('');
-    if (imagePreview) URL.revokeObjectURL(imagePreview);
-    if (!f) {
-      setImageFile(null);
-      setImagePreview('');
-      return;
-    }
-    const max = config?.imageUpload?.maxBytes || 4 * 1024 * 1024;
-    if (f.size > max) {
-      setError(`Image is too large — the limit is ${Math.floor(max / 1024 / 1024)} MB.`);
-      e.target.value = '';
-      setImageFile(null);
-      setImagePreview('');
-      return;
-    }
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(f.type)) {
-      setError('Use a JPEG, PNG, or WebP image.');
-      e.target.value = '';
-      setImageFile(null);
-      setImagePreview('');
-      return;
-    }
-    setImageFile(f);
-    setImagePreview(URL.createObjectURL(f));
-  }
-
-  function clearImage() {
-    if (imagePreview) URL.revokeObjectURL(imagePreview);
-    setImageFile(null);
-    setImagePreview('');
-    if (fileRef.current) fileRef.current.value = '';
-  }
-
-  async function submit(e) {
-    e.preventDefault();
-    setBusy(true);
-    setError('');
+  async function submitRender(form) {
     setNotice('');
-    const form = new FormData();
-    form.set('prompt', prompt);
-    form.set('modelId', modelId);
-    form.set('durationSec', String(durationSec));
-    if (imageFile) form.set('image', imageFile);
     const res = await fetch('/api/jobs', { method: 'POST', body: form });
     const data = await res.json().catch(() => ({}));
-    setBusy(false);
-    if (!res.ok) return setError(data.error || 'Could not queue that render.');
-    setPrompt('');
-    clearImage();
+    if (!res.ok) return data.error || 'Could not queue that render.';
     await loadJobs();
+    return null;
+  }
+
+  async function newProject() {
+    const title = window.prompt('Title for the new project');
+    if (!title || !title.trim()) return;
+    setError('');
+    const res = await fetch('/api/projects', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ title: title.trim() }),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) return setError(data.error || 'Could not create that project.');
+    router.push(`/dashboard/projects/${data.project.id}`);
   }
 
   async function subscribe() {
@@ -204,90 +176,59 @@ export default function DashboardPage() {
         <h2>New render</h2>
         <p className="hint">
           Relaxed Lane: {config.lane.resolution}, up to {config.lane.maxDurationSec}s per clip,
-          one render at a time. Unlimited — the pace is the only throttle.
+          two renders at a time. Unlimited — the pace is the only throttle.
           {config.demoMode && <> <span className="badge-demo">DEMO</span> renders are simulated while the generation account is unfunded.</>}
         </p>
         {!canGenerate && billingWired && (
           <div className="error-box">Subscribe above to start generating.</div>
         )}
-        <form onSubmit={submit}>
-          <div className="field">
-            <label htmlFor="prompt">Describe your clip</label>
-            <textarea
-              id="prompt"
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-              placeholder="A lighthouse at dawn, waves rolling in, gulls circling…"
-              required
-              maxLength={1000}
-            />
-          </div>
-          <div className="field">
-            <label htmlFor="image">
-              Starting image (optional — animate a photo instead of starting from text)
-            </label>
-            <input
-              id="image"
-              ref={fileRef}
-              type="file"
-              accept={config.imageUpload?.accept || 'image/jpeg,image/png,image/webp'}
-              onChange={pickImage}
-            />
-            <p className="hint" style={{ margin: '6px 0 0' }}>
-              JPEG, PNG, or WebP, up to {Math.floor((config.imageUpload?.maxBytes || 4194304) / 1024 / 1024)} MB.
-              Your prompt still directs the motion. Only upload images you have the right to use.
-            </p>
-            <p className="hint" style={{ margin: '4px 0 0' }}>
-              Only upload photos you own or have consent to use.
-            </p>
-            {imagePreview && (
-              <div className="upload-preview">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={imagePreview} alt="Starting frame preview" />
-                <div>
-                  <div>{imageFile?.name}</div>
-                  <button type="button" className="btn secondary" onClick={clearImage}>
-                    Remove image
-                  </button>
+        <RenderForm
+          config={config}
+          disabled={billingWired && !canGenerate}
+          onSubmit={submitRender}
+          onError={setError}
+        />
+      </div>
+
+      <div className="panel">
+        <h2>Projects</h2>
+        <p className="hint">
+          Scenes: build a film from up to 30 clips — up to 5 minutes of scenes — then stitch
+          them into one downloadable MP4 at {config.lane.resolution}. Scene renders are
+          ordinary renders in the same lane. Stitched films are kept for 30 days.
+        </p>
+        {projects.length === 0 ? (
+          <p className="empty">No projects yet. Start one and add scenes.</p>
+        ) : (
+          <div className="job-list">
+            {projects.map((p) => (
+              <div
+                className="job"
+                key={p.id}
+                onClick={() => router.push(`/dashboard/projects/${p.id}`)}
+                style={{ cursor: 'pointer' }}
+              >
+                <div className="top">
+                  <span className="prompt">{p.title}</span>
+                  <span className={`status ${p.status}`}>{projectStatusLabel(p.status)}</span>
+                </div>
+                <div className="meta">
+                  {p.sceneCount} scene{p.sceneCount === 1 ? '' : 's'} · {p.totalDurationSec}s of scenes
+                  {p.renderedDurationSec > 0 ? ` · ${p.renderedDurationSec}s rendered` : ''}
+                  {' · '}{new Date(p.createdAt).toLocaleString()}
                 </div>
               </div>
-            )}
+            ))}
           </div>
-          <div className="form-row">
-            <div className="field">
-              <label htmlFor="model">Model</label>
-              <select id="model" value={modelId} onChange={(e) => setModelId(e.target.value)}>
-                {config.models.map((m) => (
-                  <option key={m.id} value={m.id}>{m.label}</option>
-                ))}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="duration">Duration</label>
-              <select
-                id="duration"
-                value={durationSec}
-                onChange={(e) => setDurationSec(Number(e.target.value))}
-              >
-                {config.lane.durations.map((d) => (
-                  <option key={d} value={d}>{d} seconds</option>
-                ))}
-              </select>
-            </div>
-          </div>
-          <p className="hint">
-            {config.models.find((m) => m.id === modelId)?.blurb}
-            {imageFile ? ' Image-to-video: your image is the first frame.' : ''}
-          </p>
-          <button className="btn" type="submit" disabled={busy || (billingWired && !canGenerate)}>
-            {busy ? 'Queueing…' : 'Queue render'}
-          </button>
-        </form>
+        )}
+        <button className="btn" onClick={newProject} style={{ marginTop: 14 }}>
+          New project
+        </button>
       </div>
 
       <div className="panel">
         <h2>Queue</h2>
-        <p className="hint">One render at a time in the Relaxed Lane. Failed renders never count against you.</p>
+        <p className="hint">Two renders at a time in the Relaxed Lane. Failed renders never count against you.</p>
         {jobs.length === 0 ? (
           <p className="empty">Nothing queued yet. Describe a clip above and hit Queue render.</p>
         ) : (
@@ -303,7 +244,8 @@ export default function DashboardPage() {
                 <div className="meta">
                   {config.models.find((m) => m.id === j.modelId)?.label || j.modelId} ·{' '}
                   {j.durationSec}s · {config.lane.resolution}
-                  {j.hasImage ? ' · from your image' : ''} ·{' '}
+                  {j.hasImage ? ' · from your image' : ''}
+                  {j.projectTitle ? ` · Project: ${j.projectTitle}` : ''} ·{' '}
                   {new Date(j.createdAt).toLocaleString()}
                 </div>
                 {j.hasImage && j.imageUrl && (
