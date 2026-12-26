@@ -437,3 +437,25 @@ supabase/schema.sql  profiles + jobs tables + private uploads bucket (RLS on, se
 scripts/test-mapping.mjs  local proof harness: schema↔store mapping, fal params, image validation (npm test)
 .env.example    every env var, all optional in demo mode
 ```
+
+**Hero background video (DEPLOYED 2026-12-26)** — at Devin's direction
+("our background is too dull — add a moving picture behind it"), the landing
+hero now plays an ambient background video: FlatReel's own worker proof
+render (red barn at sunrise, fog rolling over the field), crossfade-looped
+to 9.125s at 1280×720, no audio, 788 KB. Chosen over the soccer-ball first
+render (too literal/bright) and the daytime barn i2v test (beautiful but
+busy) — the fog clip is the cinematic one and its palette survives a dark
+shade with text on top. Mechanics follow the house pattern for binaries:
+the MP4 + poster JPG live locally at `public/hero-bg.mp4` / `public/hero-bg.jpg`
+but ride the deploy as base64 in `lib/hero-media-data.js`, served by
+`app/api/hero/[file]/route.js` (Range requests supported for the MP4).
+IMPORTANT format note: each payload is a SINGLE one-line string literal —
+a wrapped `+` concatenation of thousands of chunks segfaults the Next
+build worker on small VMs (found the hard way, 2026-12-26). The hero is
+full-bleed with a dark gradient shade (`.hero-shade`) so headline/pricing
+copy stays readable — verified against the clip's brightest frame — and
+`prefers-reduced-motion` swaps the video for the poster still. Small print
+in the hero: "This background was made with FlatReel." Dashboard and all
+other pages untouched. Verified: `npm test` 23/23, production build green,
+local production smoke test (media routes byte-identical, Range 206,
+unknown file 404), live stranger check after deploy.

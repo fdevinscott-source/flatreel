@@ -4,6 +4,21 @@ export default function Home() {
   return (
     <>
       <div className="hero">
+        <video
+          className="hero-video"
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          poster="/api/hero/hero-bg.jpg"
+          aria-hidden="true"
+        >
+          <source src="/api/hero/hero-bg.mp4" type="video/mp4" />
+        </video>
+        <img className="hero-poster" src="/api/hero/hero-bg.jpg" alt="" aria-hidden="true" />
+        <div className="hero-shade" aria-hidden="true" />
+        <div className="hero-inner">
         <h1>
           Unlimited AI video.
           <br />
@@ -27,6 +42,8 @@ export default function Home() {
           end. The category's signature complaint: <strong>"My credits are gone. My money is
           gone. And I have nothing usable to show for it."</strong> We built the opposite.
         </p>
+        <p className="hero-credit">This background was made with {PRODUCT_NAME}.</p>
+        </div>
       </div>
 
       <section className="block" id="how">
