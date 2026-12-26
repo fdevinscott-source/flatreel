@@ -5,7 +5,7 @@
 
 **The product (per the research verdict, 2026-12-23):** AI video generation for
 **$49/month flat. No credits.** Unlimited generations in a **Relaxed Lane** —
-720p, clips up to 10 seconds, one render at a time per user, progressive
+720p, clips up to 10 seconds, two renders at a time per user, progressive
 fair-use slowdown after heavy daily volume, cheap models only (MiniMax Hailuo
 2.3, Wan 2.5, Veo 3.1 Lite via fal.ai). Failed generations never count against
 the user. A Fast Lane (paid speed upgrade) exists in the copy as a
@@ -268,6 +268,24 @@ behind it. Shipped in the same deploy as the PWA update and the lane
 boost + sweep above (commit
 `496ac90883a95c89c5bc38b873f1d3bc79a98a94`, 2026-12-25 ~12:03 CT);
 verified live the same day.
+
+## Two-render copy fix (DEPLOYED 2026-12-25 evening)
+
+Devin approved ("Ship the two-render copy fix now," 2026-12-25 ~20:20 CT)
+aligning the public copy with the lane boost that had already deployed in
+`496ac908`: the landing page and site footer still said "one render at a
+time" even though the Relaxed Lane has run 2 concurrent renders per user
+since that morning. Copy only — price, fair-use pacing, models, and trial
+terms untouched. Files: `app/page.js` (Relaxed Lane card heading + body,
+price list, "Is it really unlimited?" FAQ answer) and `app/layout.js`
+(site footer). Shipped in commit
+`907542bbf61d53ec3defbb72d48f9e009858623c`; `npm test` 16/16 before the
+push. Verified live as a stranger the same evening: "Two renders at a
+time" present, "one render" appears nowhere on the landing page. The
+Play listing copy (`app-store-prep/listing-copy.md`, local only) got the
+same swap. Still carrying the old line, outside this sweep's scope:
+`app/dashboard/page.js` (2 spots) and `app/terms/page.js` (1 spot) —
+flagged for Devin's word before any edit, the Terms line especially.
 
 ## Gates that need Devin's call (Christmas Day, Fri 2026-12-25)
 
