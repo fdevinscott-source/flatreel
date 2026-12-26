@@ -187,4 +187,28 @@ ok('recovery proofs pass: provider status settles dead-poller jobs', () => {
   assert.equal(res.status, 0, 'scripts/test-recovery.mjs failed');
 });
 
+console.log('— atomic job claim (subprocess: local store) —');
+ok('claim proofs pass: exactly one owner per job', () => {
+  const res = spawnSync(
+    process.execPath,
+    [fileURLToPath(new URL('./test-claim.mjs', import.meta.url))],
+    { encoding: 'utf8' }
+  );
+  if (res.stdout) process.stdout.write(res.stdout);
+  if (res.status !== 0 && res.stderr) process.stderr.write(res.stderr);
+  assert.equal(res.status, 0, 'scripts/test-claim.mjs failed');
+});
+
+console.log('— server worker (subprocess: local store, mocked fal) —');
+ok('worker proofs pass: claim → run → complete, no double-submit', () => {
+  const res = spawnSync(
+    process.execPath,
+    [fileURLToPath(new URL('./test-worker.mjs', import.meta.url))],
+    { encoding: 'utf8' }
+  );
+  if (res.stdout) process.stdout.write(res.stdout);
+  if (res.status !== 0 && res.stderr) process.stderr.write(res.stderr);
+  assert.equal(res.status, 0, 'scripts/test-worker.mjs failed');
+});
+
 console.log(`\nALL ${n} CHECKS PASSED`);

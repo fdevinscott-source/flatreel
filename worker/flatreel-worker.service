@@ -1,0 +1,23 @@
+[Unit]
+Description=FlatReel render worker — polls the Supabase jobs table, claims jobs atomically, runs the fal render lifecycle (lib/queue.js runClaimedJob)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/flatreel-worker
+# Live secrets live ONLY in this file, placed by hand on the box
+# (Phase B) — never in the repo. The worker refuses to start if it is
+# missing or incomplete, with the missing names in the journal.
+EnvironmentFile=/etc/flatreel-worker.env
+ExecStart=/usr/bin/node worker/index.js
+Restart=on-failure
+RestartSec=10
+# The worker makes only outbound connections (Supabase, fal, R2) and
+# listens on nothing. Keep the sandbox tight anyway.
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+
+[Install]
+WantedBy=multi-user.target
