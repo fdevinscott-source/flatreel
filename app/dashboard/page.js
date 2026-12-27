@@ -17,6 +17,9 @@ export default function DashboardPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [subBusy, setSubBusy] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [newTitle, setNewTitle] = useState('');
+  const [createBusy, setCreateBusy] = useState(false);
   const pollRef = useRef(null);
 
   const loadJobs = useCallback(async () => {
@@ -92,16 +95,19 @@ export default function DashboardPage() {
     return null;
   }
 
-  async function newProject() {
-    const title = window.prompt('Title for the new project');
-    if (!title || !title.trim()) return;
+  async function createProject(e) {
+    e.preventDefault();
+    const title = newTitle.trim();
+    if (!title) return;
+    setCreateBusy(true);
     setError('');
     const res = await fetch('/api/projects', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ title: title.trim() }),
+      body: JSON.stringify({ title }),
     });
     const data = await res.json().catch(() => ({}));
+    setCreateBusy(false);
     if (!res.ok) return setError(data.error || 'Could not create that project.');
     router.push(`/dashboard/projects/${data.project.id}`);
   }
@@ -221,9 +227,38 @@ export default function DashboardPage() {
             ))}
           </div>
         )}
-        <button className="btn" onClick={newProject} style={{ marginTop: 14 }}>
-          New project
-        </button>
+        {creating ? (
+          <form onSubmit={createProject} style={{ marginTop: 14 }}>
+            <div className="field">
+              <label htmlFor="new-project-title">Project title</label>
+              <input
+                id="new-project-title"
+                type="text"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="Title for the new project"
+                maxLength={120}
+                autoFocus
+              />
+            </div>
+            <div className="scene-actions" style={{ marginTop: 0 }}>
+              <button className="btn" type="submit" disabled={!newTitle.trim() || createBusy}>
+                {createBusy ? 'Creating…' : 'Create project'}
+              </button>
+              <button
+                className="btn secondary"
+                type="button"
+                onClick={() => { setCreating(false); setNewTitle(''); }}
+              >
+                Cancel
+              </button>
+            </div>
+          </form>
+        ) : (
+          <button className="btn" onClick={() => setCreating(true)} style={{ marginTop: 14 }}>
+            New project
+          </button>
+        )}
       </div>
 
       <div className="panel">

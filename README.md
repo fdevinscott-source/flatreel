@@ -160,9 +160,74 @@ graphic 1024×500 — all generated from the brand mark).
 devDependencies and `capacitor.config.json` written (`com.flatreel.app`,
 loads the live site) — local prep only; `package.json`/`package-lock.json`
 changes are deliberately **not** part of the PWA deploy push. Platform
-folders were **not** added: this VM has no JDK/Android SDK and no
-macOS/Xcode, so neither store build can be produced here — exact missing
-pieces and the two `cap add` commands are in the checklist (§5).
+folders were **not** added at prep time (no JDK/Android SDK on this VM
+then). **Superseded 2026-12-26:** the Android package was built here via
+the Bubblewrap TWA route — see the next section. Capacitor remains the
+fallback route and the iOS route (still needs a Mac).
+
+## Android App Bundle — BUILT 2026-12-26 (Bubblewrap TWA route)
+
+Devin queued this build right after the Scenes build; it ran the same
+day. **Route used: Bubblewrap CLI (Google's free `@bubblewrap/cli`
+1.28.1) against the live PWA manifest** — route 1 of the free-first
+plan; the Capacitor fallback was not needed. The app is **sign-in-only**
+(Devin's decision 2026-12-26): subscriptions stay on web Stripe, **no
+Google Play Billing**.
+
+- **Artifacts** (originals in `android-twa/`, copies in
+  `app-store-prep/`):
+  - `app-release-bundle.aab` — **1,150,880 bytes** — the Play upload
+    artifact (signed with the upload key).
+  - `app-release-signed.apk` — 1,075,246 bytes — signed APK (sideload
+    testing / proof; Play takes the AAB).
+- **Verified 2026-12-26** with bundletool 1.17.2 + aapt2:
+  `bundletool validate` passes; AAB signature verifies (jarsigner);
+  base manifest reads package **`com.flatreel.app`**, **versionCode 1**,
+  **versionName 1.0**, minSdk 24, **targetSdk 36**; resources read
+  appName/launcherName "FlatReel", launchUrl
+  `https://flatreel-app.vercel.app/`, webManifestUrl
+  `https://flatreel-app.vercel.app/manifest.webmanifest`,
+  assetStatements site `https://flatreel-app.vercel.app`. The signed
+  APK's signer certificate SHA-256 matches the upload keystore exactly.
+- **Signing:** NEW upload keystore generated for this build —
+  `app-store-prep/flatreel-upload.keystore`, alias `flatreel-upload`,
+  RSA 2048, valid to 2054. SHA-256 certificate fingerprint:
+  `16:BD:86:82:74:70:AC:C4:DC:52:82:2B:51:96:A7:31:82:D1:DC:E0:1B:36:B8:7D:87:1C:F2:4C:ED:E0:DE:E9`.
+  Passwords live ONLY in `app-store-prep/keystore-credentials.txt`
+  (mode 600) — never in this README, chat, or git. Note: the keystore is
+  PKCS12, so the private key is protected by the **same** password as
+  the keystore (JDK keytool ignores a distinct `-keypass` for PKCS12);
+  the credentials file records this. Play App Signing will hold the
+  final app signing key; this is the upload key.
+- **Toolchain** (all user-space under `~/workspace/tools/`, free
+  official sources): Temurin OpenJDK 17.0.21.1
+  (`tools/android-toolchain/jdk17`), Android SDK
+  (`tools/android-toolchain/android-sdk`: platforms 34/35/36,
+  build-tools 34.0.0/35.0.0/36.1.0, cmdline-tools 11076708),
+  `@bubblewrap/cli` (`tools/bubblewrap-cli`), bundletool 1.17.2
+  (`tools/android-toolchain/downloads/`). Bubblewrap project:
+  `android-twa/` (AGP 8.9.1, Gradle 8.11.1).
+- **Sandbox build workarounds** (needed only because of this VM's
+  egress proxy; a normal machine needs none of them): Java TLS to
+  Maven Central fails through the sandbox proxy (curl works), so all
+  Gradle dependencies were pre-seeded with curl into
+  `android-twa/local-repo/` (a file Maven repo listed first in
+  `android-twa/build.gradle`); `gradle.properties` pins
+  `-Djava.net.preferIPv4Stack=true` + daemon off (Java↔Java loopback
+  is black-holed on dual-stack here); the template's dead `jcenter()`
+  was replaced with `mavenCentral()`; versionName was pinned to "1.0"
+  by hand-editing `twa-manifest.json` + `manifest-checksum.txt`
+  (Bubblewrap's update flow auto-increments versionCode — set versions
+  explicitly on future builds).
+- **Next steps are Devin's hand in the Play Console** — exact list in
+  `app-store-prep/devin-hand-checklist.md` §2 (create app → upload AAB
+  to the closed test track → 12 testers × 14 days → production).
+  **One technical follow-up after upload:** enroll in Play App Signing
+  (default), take the **Play App Signing** SHA-256 fingerprint from the
+  Console, and publish `/.well-known/assetlinks.json` for package
+  `com.flatreel.app` on the site with it — until then the TWA shows a
+  browser URL bar instead of running fullscreen (the upload-key
+  fingerprint alone does not validate once Play re-signs).
 
 ## Lane boost + stuck-job sweep (DEPLOYED 2026-12-25)
 
@@ -384,6 +449,32 @@ finished clips into one film.
 - **Phase C (parent):** apply `supabase/scenes-migration.sql` in the
   Supabase dashboard, then run the live end-to-end stitched proof
   through the front door with the native-fps join audit.
+
+## Inline project create/rename forms (DEPLOYED 2026-12-27)
+
+Devin's order ("Fix it") after the "Put Your Guns Down" front-door build
+hit the known snag: the dashboard "New project" button and the project
+page's rename both used native `window.prompt()`, which browser
+automation cannot type into and which reads as unfinished to customers.
+Both are now real inline forms; the API calls are identical to the
+prompt flow (POST `/api/projects` with the trimmed title, then navigate
+to the new project; PATCH `/api/projects/[id]` with the trimmed title).
+
+- **Dashboard:** "New project" swaps in place for a labeled title input
+  (`maxLength` 120, matching the API's 1–120 rule) with Create project /
+  Cancel; submit is disabled on an empty title, matching prompt-cancel
+  behavior; success navigates to the new project exactly as before.
+- **Project page:** "Rename" turns the title into a prefilled input with
+  Save / Cancel; saving an empty or unchanged title just closes the
+  editor (the prompt flow's no-op); a failed save leaves the editor
+  open with the error shown.
+- Styling reuses the app's own classes (`.field`, `.btn`, `.btn.small`,
+  `.scene-actions`) — no new design language, no other UI or copy
+  changes.
+- **Remaining native dialogs (reported, deliberately untouched — not
+  part of create/rename):** `window.confirm` for delete-scene and
+  delete-project on the project page.
+- Verified: `npm test` 23/23, production build green.
 
 ## Gates that need Devin's call (Christmas Day, Fri 2026-12-25)
 

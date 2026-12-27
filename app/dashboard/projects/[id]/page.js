@@ -17,6 +17,8 @@ export default function ProjectPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [busy, setBusy] = useState('');
+  const [renaming, setRenaming] = useState(false);
+  const [renameTitle, setRenameTitle] = useState('');
   const [editingId, setEditingId] = useState(null);
   const [editPrompt, setEditPrompt] = useState('');
   const [editModelId, setEditModelId] = useState('');
@@ -153,18 +155,27 @@ export default function ProjectPage() {
       if (data) setEditingId(null);
     });
 
-  async function rename() {
-    const title = window.prompt('Project title', project.title);
-    if (!title || !title.trim() || title.trim() === project.title) return;
-    await call(
+  function startRename() {
+    setRenameTitle(project.title);
+    setRenaming(true);
+  }
+
+  async function saveRename() {
+    const title = renameTitle.trim();
+    if (!title || title === project.title) {
+      setRenaming(false);
+      return;
+    }
+    const data = await call(
       `/api/projects/${id}`,
       {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: title.trim() }),
+        body: JSON.stringify({ title }),
       },
       'rename'
     );
+    if (data) setRenaming(false);
   }
 
   async function removeProject() {
@@ -200,7 +211,31 @@ export default function ProjectPage() {
       </p>
       <div className="dash-head" style={{ marginTop: 10 }}>
         <div>
-          <h1>{project.title}</h1>
+          {renaming ? (
+            <form
+              onSubmit={(e) => { e.preventDefault(); saveRename(); }}
+              style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}
+            >
+              <div className="field" style={{ marginBottom: 0, minWidth: 260 }}>
+                <input
+                  type="text"
+                  value={renameTitle}
+                  onChange={(e) => setRenameTitle(e.target.value)}
+                  aria-label="Project title"
+                  maxLength={120}
+                  autoFocus
+                />
+              </div>
+              <button className="btn small" type="submit" disabled={busy === 'rename' || !renameTitle.trim()}>
+                Save
+              </button>
+              <button className="btn secondary small" type="button" onClick={() => setRenaming(false)}>
+                Cancel
+              </button>
+            </form>
+          ) : (
+            <h1>{project.title}</h1>
+          )}
           <div className="who">
             {scenes.length} scene{scenes.length === 1 ? '' : 's'} · {project.totalDurationSec}s of scenes
             {' · '}{billingWired
@@ -212,7 +247,9 @@ export default function ProjectPage() {
         </div>
         <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
           <span className={`status ${project.status}`}>{projectStatusLabel(project.status)}</span>
-          <button className="btn secondary" onClick={rename}>Rename</button>
+          {!renaming && (
+            <button className="btn secondary" onClick={startRename}>Rename</button>
+          )}
           <button className="btn secondary" onClick={removeProject}>Delete project</button>
         </div>
       </div>
