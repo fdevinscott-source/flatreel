@@ -1,8 +1,10 @@
 import { PRODUCT_NAME, PRICE_USD, ANNUAL_PRICE_USD, MODELS } from '../lib/config.js';
+import RecoveryRedirect from './recovery-redirect.js';
 
 export default function Home() {
   return (
     <>
+      <RecoveryRedirect />
       <div className="hero">
         <video
           className="hero-video"

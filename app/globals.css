@@ -171,7 +171,12 @@ section.block .lede { color: var(--muted); max-width: 680px; }
 }
 .field textarea { min-height: 96px; resize: vertical; }
 .error-box { background: rgba(255, 107, 107, 0.12); border: 1px solid var(--danger); color: #ffb3b3; border-radius: 10px; padding: 10px 13px; font-size: 14.5px; margin-bottom: 14px; }
+.ok-box { background: rgba(0, 194, 168, 0.10); border: 1px solid var(--accent-2); color: #a9ecdf; border-radius: 10px; padding: 10px 13px; font-size: 14.5px; margin-bottom: 14px; }
 .auth-card .btn { width: 100%; }
+.link-btn { background: none; border: none; padding: 0; color: var(--accent-2); font: inherit; font-size: 14.5px; cursor: pointer; }
+.link-btn:hover { text-decoration: underline; }
+.forgot-row { text-align: right; margin: 10px 0 0 !important; }
+.back-row { text-align: center; margin: 14px 0 0 !important; }
 .swap { text-align: center; margin-top: 16px; color: var(--muted); font-size: 14.5px; }
 
 /* ─── Dashboard ─── */
