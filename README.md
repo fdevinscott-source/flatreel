@@ -590,3 +590,19 @@ exists to map to.
   omit-when-unset guard, per-model aspect mapping (default 9:16,
   explicit 16:9 honored, out-of-lane value clamped, Hailuo sends
   nothing, image jobs send nothing), speech checks unchanged.
+- **Deployment + proof (2026-12-29)**: web pushed to GitHub `main`
+  commit `72bd641c9d72150d8e8200412936190cb59661f0` (Vercel auto-deploy
+  verified live: `/api/config` serves `aspects: ["9:16","16:9"]`,
+  `defaultAspect: "9:16"`); worker lib files updated on the Contabo
+  box (backups `*.bak-20261229-aspect`), `flatreel-worker` restarted
+  and active. Proof render through the production creation path
+  (`lib/create-render.js`, owner account, Veo 3.1 Lite, 5s lane,
+  aspectRatio '9:16', plain prompt → silent lane): job
+  `6f30ffad-71fa-4353-a027-e3e02898f265` settled **done**; ffprobe of
+  the finished file reads **720×1280**, 24 fps, 6.0s — true vertical,
+  not letterboxed landscape. Note the job row itself shows
+  `aspect_ratio` was NOT recorded on it: the live column does not exist
+  yet, so the createJob retry bridge carried the render and the fal
+  call used the 9:16 default. **Remaining step (Devin's hand, one
+  paste): run `supabase/aspect-migration.sql` in the Supabase SQL
+  editor** to start recording non-default picks.
