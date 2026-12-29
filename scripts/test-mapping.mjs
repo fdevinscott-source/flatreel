@@ -52,7 +52,7 @@ ok('profileToUser reads only real profiles columns', () => {
 });
 ok('rowToJob/jobToRow round-trip every jobs column the app writes', () => {
   const job = {
-    userId: 'u1', prompt: 'p', modelId: 'wan-25', durationSec: 10,
+    userId: 'u1', prompt: 'p', modelId: 'wan-25', durationSec: 10, aspectRatio: '9:16',
     status: 'queued', progress: 0, resultUrl: null,
     imageUrl: 'supabase://uploads/u1/x.png', error: null,
     providerRequestId: null, projectSceneId: 'scene-1', demo: false,
@@ -61,9 +61,16 @@ ok('rowToJob/jobToRow round-trip every jobs column the app writes', () => {
   const row = jobToRow(job);
   for (const col of Object.keys(row)) assert(jobCols.includes(col), `jobToRow emits unknown column ${col}`);
   assert.equal(row.image_url, 'supabase://uploads/u1/x.png');
+  assert.equal(row.aspect_ratio, '9:16');
   assert.equal(row.project_scene_id, 'scene-1');
   const back = rowToJob({ id: 'j1', created_at: '2026-12-25T00:00:00Z', ...row });
   for (const [k, v] of Object.entries(job)) assert.deepEqual(back[k], v, `round-trip ${k}`);
+});
+ok('jobToRow omits aspect_ratio when unset (pre-migration inserts stay valid)', () => {
+  assert(jobCols.includes('aspect_ratio'), 'schema.sql carries the aspect_ratio column');
+  assert(!('aspect_ratio' in jobToRow({ userId: 'u1', aspectRatio: null })));
+  assert(!('aspect_ratio' in jobToRow({ userId: 'u1' })));
+  assert.equal(rowToJob({ aspect_ratio: undefined }).aspectRatio, null);
 });
 ok('schema has private uploads bucket + image_url + stripe unique index', () => {
   assert(schema.includes("'uploads'") && schema.includes('false'));
@@ -134,23 +141,34 @@ ok('endpoints: all three models have text + image routes', () => {
   }
   assert.equal(getModel('veo-31-lite').falEndpoint, 'fal-ai/veo3.1/lite'); // no /text-to-video suffix
 });
-ok('Hailuo: duration string enum 6/10, no aspect/resolution', () => {
+ok('Hailuo: duration string enum 6/10, no aspect/resolution (endpoint has none)', () => {
   const m = getModel('minimax-hailuo-23');
   assert.deepEqual(buildFalInput(m, { prompt: 'p', durationSec: 5 }),
+    { prompt: 'p', duration: '6' });
+  // A vertical pick cannot be honored — no aspect key is ever sent.
+  assert.deepEqual(buildFalInput(m, { prompt: 'p', durationSec: 5, aspectRatio: '9:16' }),
     { prompt: 'p', duration: '6' });
   assert.deepEqual(buildFalInput(m, { prompt: 'p', durationSec: 10, imageUrl: 'x' }, img),
     { prompt: 'p', duration: '10', image_url: img });
 });
 ok('Wan: duration 5/10 + resolution 720p always (fal default is 1080p)', () => {
   const m = getModel('wan-25');
+  // No stored aspect → the lane default, 9:16 vertical (since 2026-12-29).
   assert.deepEqual(buildFalInput(m, { prompt: 'p', durationSec: 5 }),
+    { prompt: 'p', duration: '5', resolution: '720p', aspect_ratio: '9:16' });
+  assert.deepEqual(buildFalInput(m, { prompt: 'p', durationSec: 5, aspectRatio: '16:9' }),
     { prompt: 'p', duration: '5', resolution: '720p', aspect_ratio: '16:9' });
+  // An out-of-lane value falls back to the default, never reaches fal.
+  assert.deepEqual(buildFalInput(m, { prompt: 'p', durationSec: 5, aspectRatio: '1:1' }),
+    { prompt: 'p', duration: '5', resolution: '720p', aspect_ratio: '9:16' });
   assert.deepEqual(buildFalInput(m, { prompt: 'p', durationSec: 10, imageUrl: 'x' }, img),
     { prompt: 'p', duration: '10', resolution: '720p', image_url: img });
 });
 ok('Veo Lite: duration 6s/8s, 720p, silent for a plain prompt', () => {
   const m = getModel('veo-31-lite');
   assert.deepEqual(buildFalInput(m, { prompt: 'p', durationSec: 5 }),
+    { prompt: 'p', duration: '6s', resolution: '720p', generate_audio: false, aspect_ratio: '9:16' });
+  assert.deepEqual(buildFalInput(m, { prompt: 'p', durationSec: 5, aspectRatio: '16:9' }),
     { prompt: 'p', duration: '6s', resolution: '720p', generate_audio: false, aspect_ratio: '16:9' });
   assert.deepEqual(buildFalInput(m, { prompt: 'p', durationSec: 10, imageUrl: 'x' }, img),
     { prompt: 'p', duration: '8s', resolution: '720p', generate_audio: false, image_url: img });

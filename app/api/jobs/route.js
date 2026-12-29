@@ -72,7 +72,7 @@ export async function POST(req) {
   // plain JSON (text-only API callers) — text-only still works either way.
   // All validation/moderation/storage/fair-use lives in the one creation
   // path (lib/create-render.js), shared with scene renders.
-  let prompt, modelId, durationSec, imageFile = null;
+  let prompt, modelId, durationSec, aspectRatio, imageFile = null;
   const contentType = req.headers.get('content-type') || '';
   if (contentType.includes('multipart/form-data')) {
     const form = await req.formData().catch(() => null);
@@ -80,13 +80,14 @@ export async function POST(req) {
     prompt = form.get('prompt');
     modelId = form.get('modelId');
     durationSec = form.get('durationSec');
+    aspectRatio = form.get('aspectRatio');
     const f = form.get('image');
     if (f && typeof f === 'object' && f.size > 0) imageFile = f;
   } else {
-    ({ prompt, modelId, durationSec } = await req.json().catch(() => ({})));
+    ({ prompt, modelId, durationSec, aspectRatio } = await req.json().catch(() => ({})));
   }
 
-  const result = await createRenderForUser(user, { prompt, modelId, durationSec, imageFile });
+  const result = await createRenderForUser(user, { prompt, modelId, durationSec, aspectRatio, imageFile });
   if (result.error) {
     return NextResponse.json({ error: result.error }, { status: result.status });
   }

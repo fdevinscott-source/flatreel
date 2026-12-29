@@ -477,6 +477,7 @@ export default function ProjectPage() {
           busyLabel="Adding…"
           promptLabel="Describe this scene"
           promptPlaceholder="The camera pushes through the market at golden hour…"
+          showAspect={false}
         />
       </div>
     </>

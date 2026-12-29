@@ -38,6 +38,10 @@ create table if not exists public.jobs (
 
 -- Columns added after first release (no-ops on a fresh install):
 alter table public.jobs add column if not exists image_url text;
+-- Text-to-video frame the user picked ('9:16' | '16:9'); null on image
+-- jobs (they follow the image) and on rows from before the column
+-- existed. Same statement lives in supabase/aspect-migration.sql.
+alter table public.jobs add column if not exists aspect_ratio text;
 -- (jobs.project_scene_id is added in the Scenes section below — its foreign
 -- key needs public.project_scenes to exist first.)
 -- Enodare Wear marketing opt-in. The live value is stored in Supabase Auth

@@ -16,15 +16,25 @@ export default function RenderForm({
   busyLabel = 'Queueing…',
   promptLabel = 'Describe your clip',
   promptPlaceholder = 'A lighthouse at dawn, waves rolling in, gulls circling…',
+  showAspect = true,
 }) {
   const [prompt, setPrompt] = useState('');
   const [modelId, setModelId] = useState('');
   const [durationSec, setDurationSec] = useState(10);
+  const [aspectRatio, setAspectRatio] = useState('');
   const [imageFile, setImageFile] = useState(null);
   const [imagePreview, setImagePreview] = useState('');
   const [busy, setBusy] = useState(false);
   const fileRef = useRef(null);
   const effectiveModelId = modelId || config.models?.[0]?.id || '';
+  const aspectOptions = config.lane?.aspects || ['9:16', '16:9'];
+  const effectiveAspect = aspectOptions.includes(aspectRatio)
+    ? aspectRatio
+    : config.lane?.defaultAspect || aspectOptions[0];
+  // Hailuo's text-to-video endpoint has no aspect parameter at all — it
+  // always renders landscape. Say so before the user queues, not after.
+  const hailuoLandscapeOnly =
+    showAspect && !imageFile && effectiveModelId === 'minimax-hailuo-23';
 
   function pickImage(e) {
     const f = e.target.files?.[0] || null;
@@ -69,6 +79,7 @@ export default function RenderForm({
     form.set('prompt', prompt);
     form.set('modelId', effectiveModelId);
     form.set('durationSec', String(durationSec));
+    if (showAspect) form.set('aspectRatio', effectiveAspect);
     if (imageFile) form.set('image', imageFile);
     const err = await onSubmit(form);
     setBusy(false);
@@ -139,10 +150,26 @@ export default function RenderForm({
             ))}
           </select>
         </div>
+        {showAspect && (
+          <div className="field">
+            <label>Frame</label>
+            <select
+              value={effectiveAspect}
+              onChange={(e) => setAspectRatio(e.target.value)}
+              disabled={!!imageFile}
+            >
+              <option value="9:16">9:16 — Vertical (TikTok / Reels / Shorts)</option>
+              <option value="16:9">16:9 — Landscape (YouTube / web)</option>
+            </select>
+          </div>
+        )}
       </div>
       <p className="hint">
         {config.models.find((m) => m.id === effectiveModelId)?.blurb}
-        {imageFile ? ' Image-to-video: your image is the first frame.' : ''}
+        {imageFile ? ' Image-to-video: your image is the first frame, and the clip follows its frame.' : ''}
+        {hailuoLandscapeOnly
+          ? ' Heads up: MiniMax Hailuo 2.3 has no vertical mode — text renders always come out landscape (16:9), whatever frame you pick.'
+          : ''}
       </p>
       <button className="btn" type="submit" disabled={busy || disabled}>
         {busy ? busyLabel : submitLabel}

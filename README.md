@@ -550,3 +550,43 @@ in the hero: "This background was made with FlatReel." Dashboard and all
 other pages untouched. Verified: `npm test` 23/23, production build green,
 local production smoke test (media routes byte-identical, Range 206,
 unknown file 404), live stranger check after deploy.
+
+## Vertical text-to-video — 9:16 first-class + default (BUILT 2026-12-29)
+
+Devin's first creator-first build ("Fix it"): text-to-video rendered
+16:9 landscape ONLY — `lib/fal.js` hardcoded `aspect_ratio: '16:9'` for
+Wan and Veo, Hailuo has no aspect parameter, and the form offered no
+choice — so a creator's beach ad shipped wide instead of tall. Aspect
+support re-verified against the fal API schema pages 2026-12-29:
+**Veo 3.1 Lite** `aspect_ratio` ∈ {16:9, 9:16}; **Wan 2.5** ∈ {16:9,
+9:16, 1:1} (lane offers the two); **Hailuo 2.3 Standard** has NO aspect
+(or resolution) parameter — t2v is fixed 768p landscape, no vertical
+exists to map to.
+
+- **Form** (`app/dashboard/render-form.js`): a Frame selector — "9:16 —
+  Vertical (TikTok / Reels / Shorts)" (the default) and "16:9 —
+  Landscape (YouTube / web)" — disabled when a starting image is
+  attached (image-to-video follows the image's frame, as before). With
+  Hailuo picked for a text render, the form warns in plain words that
+  the clip comes out landscape whatever frame is picked, and Hailuo's
+  model blurb now says "landscape only". The project scene editor hides
+  the selector (`showAspect={false}`): scenes keep rendering 16:9
+  because the stitch conforms to a landscape frame.
+- **Plumbing**: form → `POST /api/jobs` (`aspectRatio`, multipart or
+  JSON) → `lib/create-render.js` (validates against `LANE.aspects`;
+  loose renders default to `LANE.defaultAspect` = '9:16', scene renders
+  to '16:9', image jobs store null) → persisted on the job
+  (`jobs.aspect_ratio`) → `lib/fal.js` sends the stored aspect for Wan /
+  Veo text renders; an unrecognized or missing value falls back to
+  9:16. The Veo speech logic (`generate_audio`), lane limits, pricing,
+  moderation, and all image-to-video behavior are untouched.
+- **Migration state**: `supabase/aspect-migration.sql` adds the column
+  (also folded into `supabase/schema.sql`). Until it is applied in the
+  Supabase SQL editor, `store.createJob` retries a rejected insert
+  without `aspect_ratio` and the job renders at the 9:16 default — the
+  only pre-migration loss is the record of a non-default (16:9) pick.
+  Applying the migration changes no behavior; it turns the record on.
+- **Tests**: `npm test` 25/25 — mapper round-trip incl. aspect, the
+  omit-when-unset guard, per-model aspect mapping (default 9:16,
+  explicit 16:9 honored, out-of-lane value clamped, Hailuo sends
+  nothing, image jobs send nothing), speech checks unchanged.
