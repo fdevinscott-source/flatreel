@@ -40,6 +40,7 @@ export default function RootLayout({ children }) {
             <a href="/#how">How it works</a>
             <a href="/#pricing">Pricing</a>
             <a href="/dashboard">Dashboard</a>
+            <a href="/dashboard#clips">Your clips</a>
             <a href="/login">Log in</a>
             <a className="nav-cta" href="/signup">
               Start creating

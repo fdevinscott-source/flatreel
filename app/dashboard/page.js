@@ -86,6 +86,16 @@ export default function DashboardPage() {
     return () => clearInterval(pollRef.current);
   }, [jobs, loadJobs]);
 
+  // Arriving via the "Your clips" nav link (/dashboard#clips): the gallery
+  // panel only mounts after the studio data loads, so scroll to it here —
+  // the browser's native anchor jump happens before it exists.
+  useEffect(() => {
+    if (!user || !config) return;
+    if (window.location.hash === '#clips') {
+      document.getElementById('clips')?.scrollIntoView();
+    }
+  }, [user, config]);
+
   async function submitRender(form) {
     setNotice('');
     const res = await fetch('/api/jobs', { method: 'POST', body: form });
@@ -299,7 +309,7 @@ export default function DashboardPage() {
         )}
       </div>
 
-      <div className="panel">
+      <div className="panel" id="clips">
         <h2>Your clips</h2>
         {done.length === 0 ? (
           <p className="empty">Finished clips will land here.</p>
