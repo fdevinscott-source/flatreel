@@ -17,6 +17,7 @@ export default function DashboardPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [subBusy, setSubBusy] = useState(false);
+  const [planIntent, setPlanIntent] = useState('monthly');
   const [creating, setCreating] = useState(false);
   const [newTitle, setNewTitle] = useState('');
   const [createBusy, setCreateBusy] = useState(false);
@@ -57,6 +58,8 @@ export default function DashboardPage() {
 
       // Returning from Stripe Checkout?
       const params = new URLSearchParams(window.location.search);
+      // Arriving from the landing page's annual CTA (/signup?plan=annual)?
+      if (params.get('plan') === 'annual') setPlanIntent('annual');
       if (params.get('checkout') === 'success' && params.get('session_id')) {
         const cRes = await fetch('/api/stripe/confirm', {
           method: 'POST',
@@ -122,10 +125,14 @@ export default function DashboardPage() {
     router.push(`/dashboard/projects/${data.project.id}`);
   }
 
-  async function subscribe() {
+  async function subscribe(plan) {
     setSubBusy(true);
     setError('');
-    const res = await fetch('/api/stripe/checkout', { method: 'POST' });
+    const res = await fetch('/api/stripe/checkout', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ plan }),
+    });
     const data = await res.json().catch(() => ({}));
     setSubBusy(false);
     if (!res.ok || !data.url) {
@@ -177,14 +184,28 @@ export default function DashboardPage() {
         <div className="panel">
           <h2>Start your free trial</h2>
           <p className="hint">
-            {config.trialDays} days free, then ${config.priceUsd}/month. Card required —
-            nothing is charged until the trial ends, and you can cancel before then in one
-            click. No credits. Unlimited Relaxed Lane generations. Failed renders never cost
-            you anything. {config.stripeTestMode && <strong>Stripe is in TEST MODE — use a test card, no real charge.</strong>}
+            {config.trialDays} days free, then ${config.priceUsd}/month — or go annual at
+            ${config.annualPriceUsd}/year (${config.annualPriceUsd / 12}/mo) and pay once.
+            Card required — nothing is charged until the trial ends, and you can cancel
+            before then in one click. No credits. Unlimited Relaxed Lane generations.
+            Failed renders never cost you anything. {config.stripeTestMode && <strong>Stripe is in TEST MODE — use a test card, no real charge.</strong>}
           </p>
-          <button className="btn" onClick={subscribe} disabled={subBusy}>
-            {subBusy ? 'Opening checkout…' : `Start ${config.trialDays}-day free trial`}
-          </button>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <button
+              className={planIntent === 'annual' ? 'btn secondary' : 'btn'}
+              onClick={() => subscribe('monthly')}
+              disabled={subBusy}
+            >
+              {subBusy ? 'Opening checkout…' : `Start ${config.trialDays}-day free trial — $${config.priceUsd}/month`}
+            </button>
+            <button
+              className={planIntent === 'annual' ? 'btn' : 'btn secondary'}
+              onClick={() => subscribe('annual')}
+              disabled={subBusy}
+            >
+              {subBusy ? 'Opening checkout…' : `Go annual — $${config.annualPriceUsd}/year`}
+            </button>
+          </div>
         </div>
       )}
 

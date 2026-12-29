@@ -204,10 +204,14 @@ export default function Home() {
           </ul>
           <a className="btn" href="/signup">
             Create your account
+          </a>{' '}
+          <a className="btn secondary" href="/signup?plan=annual">
+            Go annual — ${ANNUAL_PRICE_USD}/year
           </a>
           <p className="fineprint">
-            Annual plan at launch: ${ANNUAL_PRICE_USD}/year (${ANNUAL_PRICE_USD / 12}/mo) for
-            people who'd rather pay once. No credit packs exist here and none are coming.
+            Annual plan: ${ANNUAL_PRICE_USD}/year (${ANNUAL_PRICE_USD / 12}/mo) for people
+            who'd rather pay once — same 3-day free trial. No credit packs exist here and
+            none are coming.
           </p>
         </div>
       </section>

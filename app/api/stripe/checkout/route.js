@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import * as store from '../../../../lib/store.js';
 import { readSession } from '../../../../lib/auth.js';
-import { getStripe } from '../../../../lib/billing.js';
-import { PRODUCT_NAME, PRICE_USD, TRIAL_DAYS, stripeConfigured } from '../../../../lib/config.js';
+import { getStripe, checkoutPlanFor } from '../../../../lib/billing.js';
+import { TRIAL_DAYS, stripeConfigured } from '../../../../lib/config.js';
 
-// Stripe Checkout for the $49/mo flat subscription.
-// TEST MODE ONLY in this MVP: use an sk_test_ key. Live mode is a launch gate.
+// Stripe Checkout for the FlatReel subscription: monthly ($49/mo) or
+// annual ($468/yr), picked by the request body's `plan` (default monthly).
+// Both plans get the same free trial. Live or test follows the configured
+// Stripe key.
 export async function POST(req) {
   const session = await readSession();
   if (!session) return NextResponse.json({ error: 'Not logged in.' }, { status: 401 });
@@ -17,6 +19,10 @@ export async function POST(req) {
   }
   const user = await store.getUserById(session.uid);
   if (!user) return NextResponse.json({ error: 'Not logged in.' }, { status: 401 });
+
+  const { plan } = await req.json().catch(() => ({}));
+  const spec = checkoutPlanFor(plan || 'monthly');
+  if (!spec) return NextResponse.json({ error: 'Unknown plan.' }, { status: 400 });
 
   const stripe = await getStripe();
   let customerId = user.stripeCustomerId;
@@ -36,18 +42,17 @@ export async function POST(req) {
     subscription_data: { trial_period_days: TRIAL_DAYS },
     customer: customerId,
     client_reference_id: user.id,
-    metadata: { userId: user.id },
+    metadata: { userId: user.id, plan: spec.id },
     line_items: [
       {
         quantity: 1,
         price_data: {
           currency: 'usd',
-          unit_amount: PRICE_USD * 100,
-          recurring: { interval: 'month' },
+          unit_amount: spec.amountCents,
+          recurring: { interval: spec.interval },
           product_data: {
-            name: `${PRODUCT_NAME} — Unlimited Relaxed Lane`,
-            description:
-              'One flat monthly price. No credits. Unlimited relaxed-lane generations; failed renders never cost you anything.',
+            name: spec.productName,
+            description: spec.description,
           },
         },
       },

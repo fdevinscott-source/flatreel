@@ -9,7 +9,8 @@ import assert from 'node:assert';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { profileToUser, rowToJob, jobToRow, rowToProject, projectToRow, rowToScene, sceneToRow } from '../lib/store.js';
-import { MODELS, getModel, IMAGE_UPLOAD } from '../lib/config.js';
+import { MODELS, getModel, IMAGE_UPLOAD, PRICE_USD, ANNUAL_PRICE_USD } from '../lib/config.js';
+import { checkoutPlanFor } from '../lib/billing.js';
 import {
   buildFalInput,
   promptRequestsSpeech,
@@ -78,6 +79,24 @@ ok('schema has private uploads bucket + image_url + stripe unique index', () => 
   assert(jobCols.includes('project_scene_id'));
   assert(schema.includes('profiles_stripe_customer_idx'));
   assert(schema.includes('enable row level security'));
+});
+
+console.log('— billing: checkout plan specs —');
+ok('checkout plans: monthly $49/mo and annual $468/yr, inline price_data specs', () => {
+  const monthly = checkoutPlanFor('monthly');
+  assert.equal(monthly.amountCents, PRICE_USD * 100);
+  assert.equal(monthly.interval, 'month');
+  const annual = checkoutPlanFor('annual');
+  assert.equal(annual.amountCents, ANNUAL_PRICE_USD * 100);
+  assert.equal(annual.amountCents, 46800);
+  assert.equal(annual.interval, 'year');
+  assert.equal(annual.id, 'annual');
+});
+ok('checkout plans: unknown plan names resolve to null (route refuses them)', () => {
+  assert.equal(checkoutPlanFor('weekly'), null);
+  assert.equal(checkoutPlanFor(''), null);
+  assert.equal(checkoutPlanFor(undefined), null);
+  assert.equal(checkoutPlanFor(null), null);
 });
 
 console.log('— scenes: schema.sql + scenes-migration.sql vs store.js mappers —');

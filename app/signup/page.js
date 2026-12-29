@@ -10,6 +10,13 @@ export default function SignupPage() {
   const [marketingOptIn, setMarketingOptIn] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  // Arriving from the landing page's annual CTA carries ?plan=annual through
+  // to the dashboard, where the annual checkout is offered first.
+  const [plan] = useState(() =>
+    typeof window !== 'undefined'
+      ? new URLSearchParams(window.location.search).get('plan')
+      : null
+  );
 
   async function submit(e) {
     e.preventDefault();
@@ -23,7 +30,7 @@ export default function SignupPage() {
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setError(data.error || 'Signup failed.');
-    router.push('/dashboard');
+    router.push(plan === 'annual' ? '/dashboard?plan=annual' : '/dashboard');
     router.refresh();
   }
 
@@ -31,7 +38,11 @@ export default function SignupPage() {
     <div className="auth-wrap">
       <div className="auth-card">
         <h1>Create your account</h1>
-        <p>One flat monthly price. No credits. Unlimited Relaxed Lane generations.</p>
+        <p>
+          {plan === 'annual'
+            ? 'Annual plan — one flat yearly price. No credits. Unlimited Relaxed Lane generations.'
+            : 'One flat monthly price. No credits. Unlimited Relaxed Lane generations.'}
+        </p>
         {error && <div className="error-box">{error}</div>}
         <form onSubmit={submit}>
           <div className="field">
