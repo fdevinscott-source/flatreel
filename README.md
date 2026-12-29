@@ -636,3 +636,47 @@ vertical clip was scaled, never cropped. Posters are frames from the
 finals (Regina's look-back at 5s; the gym flex at 5s). Players are native
 `<video controls preload="none">` with posters, so nothing downloads
 until a visitor presses play.
+
+## Annual plan — actually purchasable (BUILT + DEPLOYED 2026-12-29)
+
+The other Muse's billing audit caught a real one, and the owner confirmed
+the fix ("Fix it"): the landing page advertised an annual plan as
+fineprint — "Annual plan at launch: $468/year ($39/mo)" — and
+`/api/config` served `annualPriceUsd: 468`, but **no purchase path
+existed**. The dashboard's subscribe button sent no plan and the
+checkout route hardcoded the $49 monthly inline `price_data`; annual
+could not be bought through any path. Now it can:
+
+- **`lib/billing.js`** — `CHECKOUT_PLANS` + `checkoutPlanFor()`: the two
+  inline `price_data` specs (monthly 4900¢ / interval `month`; annual
+  46800¢ / interval `year`), built from `PRICE_USD` / `ANNUAL_PRICE_USD`
+  the same way the monthly path always worked — no pre-created Stripe
+  prices. Unknown plan names resolve to null.
+- **Checkout route** — accepts `{ plan }` (default `monthly`, so the old
+  no-body call is unchanged), refuses an unknown plan with 400 *before*
+  any Stripe customer is created, stamps `metadata.plan`, and applies
+  the same `TRIAL_DAYS` (3) trial to both plans.
+- **Dashboard** — the trial panel offers both buttons ("Start 3-day
+  free trial — $49/month" and "Go annual — $468/year"). Arriving with
+  `?plan=annual` makes the annual button primary.
+- **Signup** threads `?plan=annual` through to the dashboard and names
+  the annual plan on the card.
+- **Landing** — the pricing card carries a real annual CTA ("Go annual
+  — $468/year" → `/signup?plan=annual`); the fineprint no longer says
+  "at launch" and names the same 3-day trial.
+- **Tests**: `npm test` **27/27** (2 new billing checks: plan specs +
+  unknown-plan refusal); production build green.
+- **Live proof (2026-12-29, non-charging)**: pushed as commit
+  `08230259e2fd997e8605a08669d35a02b53d6c3c`, Vercel auto-deployed; the
+  landing page serves the annual CTA + corrected fineprint. Through the
+  production API on the Play reviewer account: `POST
+  /api/stripe/checkout {plan:'annual'}` → **200 with a live
+  checkout.stripe.com session URL** (`cs_live_…`); `{plan:'monthly'}`
+  and the no-body default → 200 as before; `{plan:'weekly'}` → **400
+  "Unknown plan."** Creating a session charges nobody — no payment was
+  completed. Stated plainly: the hosted page's rendered amounts could
+  not be machine-read (Stripe Checkout is a JS app and the text fetch
+  returned nothing readable), and reading the session back from
+  Stripe's API would take the live secret key, which was not pulled —
+  the $468/year + 3-day-trial parameters rest on the deployed code path
+  and the unit tests, both verified above.
