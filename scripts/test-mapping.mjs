@@ -12,6 +12,7 @@ import { profileToUser, rowToJob, jobToRow, rowToProject, projectToRow, rowToSce
 import { MODELS, getModel, IMAGE_UPLOAD } from '../lib/config.js';
 import {
   buildFalInput,
+  promptRequestsSpeech,
   falEndpointFor,
   falStatusUrl,
   falResultUrl,
@@ -147,12 +148,30 @@ ok('Wan: duration 5/10 + resolution 720p always (fal default is 1080p)', () => {
   assert.deepEqual(buildFalInput(m, { prompt: 'p', durationSec: 10, imageUrl: 'x' }, img),
     { prompt: 'p', duration: '10', resolution: '720p', image_url: img });
 });
-ok('Veo Lite: duration 6s/8s, 720p, silent lane', () => {
+ok('Veo Lite: duration 6s/8s, 720p, silent for a plain prompt', () => {
   const m = getModel('veo-31-lite');
   assert.deepEqual(buildFalInput(m, { prompt: 'p', durationSec: 5 }),
     { prompt: 'p', duration: '6s', resolution: '720p', generate_audio: false, aspect_ratio: '16:9' });
   assert.deepEqual(buildFalInput(m, { prompt: 'p', durationSec: 10, imageUrl: 'x' }, img),
     { prompt: 'p', duration: '8s', resolution: '720p', generate_audio: false, image_url: img });
+});
+ok('Veo Lite: audio ON only when the prompt asks for speech', () => {
+  const m = getModel('veo-31-lite');
+  // quoted dialogue (straight and curly) → speech
+  assert.equal(buildFalInput(m, { prompt: 'She looks up and says: "FlatReel got me working!"', durationSec: 10 }).generate_audio, true);
+  assert.equal(buildFalInput(m, { prompt: 'She says, amazed: “It actually worked.”', durationSec: 5 }).generate_audio, true);
+  assert.equal(buildFalInput(m, { prompt: 'A sign reads ‘open all night’ over the diner', durationSec: 5 }).generate_audio, true);
+  // speech cue introducing single-quoted dialogue → speech
+  assert.equal(buildFalInput(m, { prompt: "She whispers: 'forty-nine dollars a month'", durationSec: 5 }).generate_audio, true);
+  assert.equal(buildFalInput(m, { prompt: "She looks up from the laptop, laughing, and she says, amazed and amused: 'I'm at the beach'", durationSec: 10, imageUrl: 'x' }, img).generate_audio, true);
+  // no dialogue → stays on the silent $0.03/s lane
+  assert.equal(buildFalInput(m, { prompt: 'A quiet beach at sunset, waves rolling in', durationSec: 10 }).generate_audio, false);
+  assert.equal(buildFalInput(m, { prompt: "Don't stop believing — a neon sign over a highway diner, it's raining", durationSec: 10 }).generate_audio, false);
+  assert.equal(buildFalInput(m, { prompt: 'He says nothing at all, just keeps driving', durationSec: 5 }).generate_audio, false);
+  // the detector itself, directly
+  assert.equal(promptRequestsSpeech(''), false);
+  assert.equal(promptRequestsSpeech(null), false);
+  assert.equal(promptRequestsSpeech('a man calls out "hey, over here"'), true);
 });
 ok('image job without a fetchable URL throws, never fakes it', () => {
   assert.throws(() => buildFalInput(getModel('wan-25'), { prompt: 'p', durationSec: 5, imageUrl: 'x' }, null));
