@@ -138,6 +138,38 @@ section.block .lede { color: var(--muted); max-width: 680px; }
 .faq dt { font-weight: 700; margin-top: 20px; }
 .faq dd { margin: 6px 0 0; color: var(--muted); max-width: 720px; }
 
+/* ─── Proof gallery (Made with FlatReel) ─── */
+.proof-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 22px; align-items: start; }
+@media (max-width: 760px) { .proof-grid { grid-template-columns: 1fr; } }
+.proof-card {
+  margin: 0; background: var(--panel); border: 1px solid var(--line);
+  border-radius: var(--radius); overflow: hidden;
+}
+.proof-card video { width: 100%; display: block; background: #000; aspect-ratio: 16 / 9; }
+.proof-card video.portrait {
+  width: auto; max-width: 100%; height: 460px; aspect-ratio: 2 / 3; margin: 0 auto;
+}
+@media (max-width: 760px) {
+  .proof-card video.portrait { width: 100%; height: auto; }
+}
+.proof-card figcaption { padding: 18px 22px 22px; }
+.proof-card h3 { margin: 0 0 8px; font-size: 18px; }
+.proof-card p { margin: 0; color: var(--muted); font-size: 15px; }
+.proof-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.proof-tag {
+  font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px;
+  background: var(--panel-2); border: 1px solid var(--line); color: var(--accent-2);
+  border-radius: 999px; padding: 3px 10px;
+}
+.prompt-label {
+  margin: 16px 0 6px !important; font-size: 12.5px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: 0.6px; color: var(--text) !important;
+}
+.prompt-block {
+  margin: 0; background: var(--bg); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  border-radius: 10px; padding: 12px 14px; color: var(--muted); font-size: 14.5px; line-height: 1.5;
+}
+
 .site-footer { border-top: 1px solid var(--line); padding: 26px 28px; color: var(--muted); font-size: 14px; text-align: center; }
 .site-footer .legal-links { margin: 10px 0 0; }
 .site-footer .legal-links a { margin: 0 10px; }

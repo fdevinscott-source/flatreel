@@ -48,6 +48,76 @@ export default function Home() {
         </div>
       </div>
 
+      <section className="block" id="made">
+        <h2>Made with {PRODUCT_NAME}</h2>
+        <p className="lede">
+          Real clips, made end to end on {PRODUCT_NAME} and posted publicly by its
+          founder — no stock footage, no placeholders. The prompt behind each one is
+          printed right under it, so you can run it yourself.
+        </p>
+        <div className="proof-grid">
+          <figure className="proof-card">
+            <video
+              controls
+              preload="none"
+              playsInline
+              poster="/api/gallery/regina-beach.jpg"
+              aria-label="Beach walk ad made with FlatReel"
+            >
+              <source src="/api/gallery/regina-beach.mp4" type="video/mp4" />
+            </video>
+            <figcaption>
+              <div className="proof-tags">
+                <span className="proof-tag">Text-to-video</span>
+                <span className="proof-tag">Veo 3.1 Lite</span>
+              </div>
+              <h3>Beach walk ad</h3>
+              <p>
+                A text prompt became a finished ad: a walk down the shoreline, a look
+                back over the shoulder, the line delivered to camera — and the{' '}
+                {PRODUCT_NAME} promo card to close.
+              </p>
+              <p className="prompt-label">Use this prompt</p>
+              <blockquote className="prompt-block">
+                A woman in a coral-red two-piece swimsuit walks away from the camera
+                down a beach shoreline, stops, looks back over her shoulder and says:
+                &ldquo;Yeah. You can do this on FlatReel.&rdquo;
+              </blockquote>
+            </figcaption>
+          </figure>
+          <figure className="proof-card">
+            <video
+              className="portrait"
+              controls
+              preload="none"
+              playsInline
+              poster="/api/gallery/gym-flex.jpg"
+              aria-label="Gym flex ad made with FlatReel from a photo"
+            >
+              <source src="/api/gallery/gym-flex.mp4" type="video/mp4" />
+            </video>
+            <figcaption>
+              <div className="proof-tags">
+                <span className="proof-tag">Image-to-video</span>
+                <span className="proof-tag">Wan 2.5</span>
+              </div>
+              <h3>From one photo: gym flex</h3>
+              <p>
+                One still photo of {PRODUCT_NAME}&rsquo;s founder went in. The prompt
+                put him in a gym: shirt off, double flex, the line spoken on camera —
+                and the promo card to close. Vertical, because the photo was.
+              </p>
+              <p className="prompt-label">Use this prompt</p>
+              <blockquote className="prompt-block">
+                Put me in a gym. I take my shirt off to reveal a muscular bodybuilder
+                physique, flex, and say: &ldquo;Hell yeah... FlatReel is for
+                real.&rdquo;
+              </blockquote>
+            </figcaption>
+          </figure>
+        </div>
+      </section>
+
       <section className="block" id="how">
         <h2>Honest unlimited: the Relaxed Lane</h2>
         <p className="lede">

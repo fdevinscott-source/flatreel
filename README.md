@@ -606,3 +606,33 @@ exists to map to.
   call used the 9:16 default. **Remaining step (Devin's hand, one
   paste): run `supabase/aspect-migration.sql` in the Supabase SQL
   editor** to start recording non-default picks.
+
+## Proof gallery — "Made with FlatReel" (BUILT 2026-12-29)
+
+The deep dive's #1 conversion lever (a video product with no videos on its
+landing page) closed with the only honest proof available: the two ads
+genuinely rendered end to end on FlatReel that morning and posted publicly
+by the founder the same day. A **"Made with FlatReel"** section now sits
+between the hero and pricing on the landing page (`app/page.js`, `#made`):
+
+- **Beach walk ad** — text-to-video, Veo 3.1 Lite. Caption prints the real
+  prompt (coral-red two-piece, walk away down the shoreline, look back,
+  "Yeah. You can do this on FlatReel.") under a "Use this prompt" label.
+- **From one photo: gym flex** — image-to-video, Wan 2.5, from the
+  founder's own portrait. Caption says plainly the photo was a portrait
+  and the prompt supplied the gym, the physique, the flex, and the line
+  ("Hell yeah... FlatReel is for real."). Vertical, kept vertical.
+- No metrics, view counts, or testimonials — none exist yet, so none are
+  claimed. Only: made on FlatReel, the real models, the real prompts.
+
+**Hosting follows the hero pattern** (snapshot push carries text only):
+web copies of the finals ride as base64 in `lib/gallery-media-data.js`
+(single one-line string literals) and are served with Range support by
+`app/api/gallery/[file]/route.js` (allowlist: `regina-beach.mp4/.jpg`,
+`gym-flex.mp4/.jpg`). Local copies also sit in `public/gallery-*` for
+reference. Transcodes: Regina 960×540 CRF 27, 2.1 MB (final is 1280×720,
+10 MB); Gym 540×810 CRF 27, 702 KB (final is 784×1176, 5.6 MB) — the
+vertical clip was scaled, never cropped. Posters are frames from the
+finals (Regina's look-back at 5s; the gym flex at 5s). Players are native
+`<video controls preload="none">` with posters, so nothing downloads
+until a visitor presses play.
