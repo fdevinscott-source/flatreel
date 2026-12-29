@@ -680,3 +680,59 @@ could not be bought through any path. Now it can:
   Stripe's API would take the live secret key, which was not pulled —
   the $468/year + 3-day-trial parameters rest on the deployed code path
   and the unit tests, both verified above.
+
+## Terms reconciliation (DEPLOYED 2026-12-29)
+
+The Terms page (`app/terms/page.js`) had drifted from the product in
+four places; all four now match the live record, and the effective date
+moved to December 29, 2026 per the page's own change rule. Copy only —
+no behavior changed.
+
+- **Renders at a time.** Was "one render at a time per account"; the
+  lane has run `LANE.concurrencyPerUser = 2` since 2026-12-25. Now:
+  "up to two renders at a time per account (further renders wait in
+  queue)," with the existing fair-use pacing sentence untouched
+  (`lib/fairuse.js`: waits grow past 10 / 25 / 50 renders in a day;
+  failed renders are excluded from the count).
+- **Both plans.** The billing section named only $49/month. It now
+  names both plans ($49/month, $468/year) under the same 3-day free
+  trial the checkout route applies to each (`TRIAL_DAYS`, stamped per
+  plan since the annual fix above), and the service paragraph no
+  longer says "one flat monthly price."
+- **Cancel path — the honest one.** The Terms promised "Cancel in one
+  click from your dashboard." No such control exists: there is no
+  billing-portal route and no cancel control anywhere in the codebase
+  (the dashboard shows subscription status only). The Terms now say
+  what is actually true: cancel at any time by emailing
+  fdevin@kizzyinvestments.com; cancelling stops future charges and
+  access runs through the paid period. **Still overpromising, flagged
+  for Devin's call, not edited here:** the landing pricing list
+  ("Cancel in one click — no chatbot gauntlet"), the landing FAQ
+  ("one click, no retention maze"), and the dashboard trial hint
+  ("cancel before then in one click") all claim a one-click cancel
+  that is not built. Either build an in-account cancel (Stripe billing
+  portal) or align that copy — the Terms no longer cover for it.
+- **Commercial use — strong clause, on evidence.** The Terms were
+  silent; they now state commercial use is included with every plan
+  (monetized social media, advertising, client work), subject to law
+  and the content rules. Checked 2026-12-29 before shipping: fal —
+  the actual access channel — designates all three served endpoints
+  **Commercial use** on their model pages (fal-ai/veo3.1/lite,
+  fal-ai/wan-25-preview, fal-ai/minimax/hailuo-2.3/standard), and
+  fal's FAQ defines that badge as the model's commercial license.
+  Maker terms point the same way: Google (Gemini API terms) claims no
+  ownership of generated content and restricts no commercial use of
+  outputs on paid access; Alibaba Cloud Model Studio terms
+  (§4.48.1(e)) claim no ownership of Output (the evaluation-only
+  carve-out is for trial use, not this paid route); MiniMax's Open
+  Platform terms keep output ownership with the customer and set no
+  non-commercial limit on API use. Caveats, stated plainly: Google's
+  position is a non-claim rather than an express grant, and MiniMax's
+  API terms attach an AI-content marking duty for services built on
+  the API — neither restricts commercial use of the outputs. The
+  landing page makes no commercial-use claim (the draft's premise
+  that it did was wrong), so no landing alignment was needed.
+- **Support contact unchanged:** fdevin@kizzyinvestments.com, the
+  address the Terms, Privacy Policy, and store listing already
+  publish. No support@flatreel.app was invented — that domain was
+  registered 2026-12-29 but its email setup is not verified.

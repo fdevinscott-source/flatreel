@@ -1,4 +1,4 @@
-import { PRODUCT_NAME, PRICE_USD } from '../../lib/config.js';
+import { PRODUCT_NAME, PRICE_USD, ANNUAL_PRICE_USD } from '../../lib/config.js';
 
 export const metadata = {
   title: `Terms of Service — ${PRODUCT_NAME}`,
@@ -10,7 +10,7 @@ export default function TermsPage() {
     <div className="legal">
       <h1>Terms of Service</h1>
       <p className="effective">
-        Effective December 24, 2026. {PRODUCT_NAME} is operated by F. Devin Scott, Oklahoma
+        Effective December 29, 2026. {PRODUCT_NAME} is operated by F. Devin Scott, Oklahoma
         City, Oklahoma (“we,” “us”). By creating an account or using the service, you agree to
         these terms. Contact:{' '}
         <a href="mailto:fdevin@kizzyinvestments.com">fdevin@kizzyinvestments.com</a>, or 6608 N
@@ -19,10 +19,10 @@ export default function TermsPage() {
 
       <h2>The service</h2>
       <p>
-        {PRODUCT_NAME} generates AI video for one flat monthly price. Generations are
+        {PRODUCT_NAME} generates AI video for one flat price. Generations are
         unlimited in the <strong>Relaxed Lane</strong>: clips render at 720p, up to 10 seconds
-        per clip, one render at a time per account, with fair-use pacing on heavy days as
-        published on the site. The throttle is speed, never count. A render that fails costs
+        per clip, up to two renders at a time per account (further renders wait in queue),
+        with fair-use pacing on heavy days as published on the site. The throttle is speed, never count. A render that fails costs
         you nothing — nothing here is metered.
       </p>
       <p>You must be 18 or older to use {PRODUCT_NAME}.</p>
@@ -34,12 +34,15 @@ export default function TermsPage() {
           file. Nothing is charged during the trial.
         </li>
         <li>
-          After the trial, your card is charged <strong>${PRICE_USD} per month</strong> until
-          you cancel.
+          After the trial, your card is charged <strong>${PRICE_USD} per month</strong> on
+          the monthly plan, or <strong>${ANNUAL_PRICE_USD} per year</strong> on the annual
+          plan, until you cancel.
         </li>
         <li>
-          <strong>Cancel in one click</strong> from your dashboard at any time. Cancelling
-          stops future charges; you keep access through the end of the period you paid for.
+          <strong>Cancel at any time</strong> by emailing{' '}
+          <a href="mailto:fdevin@kizzyinvestments.com">fdevin@kizzyinvestments.com</a>.
+          Cancelling stops future charges; you keep access through the end of the period you
+          paid for.
         </li>
         <li>
           Founding members keep their founding price for as long as their subscription stays
@@ -53,6 +56,12 @@ export default function TermsPage() {
         You keep all of your rights in the images you upload and the clips you generate. We
         claim no ownership of your content; we only host and process it to run the service for
         you.
+      </p>
+      <p>
+        <strong>Commercial use is included with every plan.</strong> You may use the videos
+        you generate with {PRODUCT_NAME} for commercial purposes, including monetized social
+        media, advertising, and client work, subject to applicable law and to these terms
+        (including the content rules below).
       </p>
       <p>
         By uploading an image, you attest that{' '}
