@@ -737,6 +737,120 @@ no behavior changed.
   publish. No support@flatreel.app was invented — that domain was
   registered 2026-12-29 but its email setup is not verified.
 
+## Billing portal — self-serve manage / cancel (BUILT 2026-12-29, **DEPLOYED 2026-12-30**)
+
+Built at the owner's direction after the Terms reconciliation flagged
+that the promised one-click cancel did not exist. It was graded PASS
+by Tasha and she gave the ship word on 2026-12-29 — but it did **not**
+ship then: a later status wrongly called it deployed, and the
+2026-12-30 parser deploy proved by remote blob SHAs that this change
+set was still local-only. **The actual ship is the 2026-12-30 deploy
+recorded at the end of this section.** Until that deploy, the live
+landing page promised "Cancel in one click" while the live Terms said
+cancel by email; this deploy closes that contradiction.
+
+- **Route** `app/api/stripe/portal/route.js` — thin adapter: session →
+  user → `resolveBillingPortal` (`lib/billing.js`), which creates a
+  Stripe Billing Portal session for the user's stored
+  `stripeCustomerId` with `return_url` = the dashboard. Every refusal is
+  a clean JSON error, never a crash: signed-out 401, billing unwired
+  400, no Stripe customer yet 400 ("No billing account yet — once you
+  start a subscription you can manage it here."), Stripe refusal 502
+  with no raw Stripe text leaked.
+- **Dashboard** — a "Subscription & billing" panel (shown when billing
+  is wired and the user has a Stripe customer) with the subscription
+  status and a **Manage billing / Cancel** button that POSTs the route
+  and follows the returned portal URL. Styling reuses the app's own
+  panel/button classes.
+- **Cancellation is end-of-period, never immediate** — set by the
+  portal configuration (`subscription_cancel.mode: 'at_period_end'`);
+  the customer keeps access through the period they paid for.
+- **Portal configuration on the live account.** The spec lives in one
+  place (`portalConfigurationSpec` in `lib/billing.js`: cancel at
+  period end with reasons, payment-method update on, invoice history
+  on, customer update on, subscription update OFF — plan switching
+  stays in our checkout, quantity off) and
+  `scripts/setup-billing-portal.mjs` applies it idempotently via the
+  Stripe API (reports and leaves untouched an existing default). The
+  setup script has **not** been run from this sandbox — no
+  `STRIPE_SECRET_KEY` is available there and the Stripe connector read
+  `not_connected` at deploy time (2026-12-30) — the live key was not
+  pulled, per house rule. **The configuration record is Tasha's:**
+  she verified in the Stripe Dashboard on 2026-12-29 that the default
+  configuration exists and matches the spec (cancel `at_period_end`
+  on, payment-method update on, invoice history on, customer update
+  on, subscription update off, quantity off). The 2026-12-30 live
+  proof below functionally confirms an active configuration exists —
+  Stripe refuses portal session creation without one — but the
+  individual feature toggles rest on her Dashboard verification, not
+  on a re-read from here.
+- **Terms wording rides with this change** (`app/terms/page.js`): the
+  cancel bullet now reads as portal-based cancel with end-of-period
+  access, and the page's effective date was bumped to the actual ship
+  date, **December 30, 2026**, at deploy time.
+- **Landing/dashboard "one click" copy intentionally untouched** — it
+  became true with this deploy (verified live below).
+- **Tests at build (2026-12-29)**: `npm test` **28/28** — new
+  `scripts/test-billing-portal.mjs` (7 proofs, mock Stripe, wired into
+  the harness): signed-out → 401 with Stripe untouched, unwired →
+  400, user-row-missing → 401, no-customer → clean 400 with no session
+  created, with-customer → portal URL bound to the right customer +
+  dashboard return, Stripe refusal → clean 502, and the configuration
+  spec (cancel enabled at period end, card update + invoice history
+  on). Production build green (`/api/stripe/portal` in the route
+  table); local production smoke test: signed-out POST → 401
+  `{"error":"Not logged in."}`.
+
+**Deployment (2026-12-30, this deploy):**
+
+- **Commit** `4e4a0b124a635fde5f54151c962703a09bb7e2c7` on GitHub
+  `fdevinscott-source/flatreel` `main` (parent head `be8cc811…`,
+  verified unchanged immediately before the push). Files — the portal
+  change set only, nothing else riding along:
+  `app/api/stripe/portal/route.js` (new), `lib/billing.js`,
+  `app/dashboard/page.js`, `app/terms/page.js` (portal wording +
+  effective date December 30, 2026), `scripts/setup-billing-portal.mjs`
+  (new), `scripts/test-billing-portal.mjs` (new),
+  `scripts/test-mapping.mjs` (portal subprocess block). Pre-push
+  inventory diffed every tracked file against remote head: each local
+  diff was portal-only, and the three new files were confirmed absent
+  remotely. **Read-back verified: all 7 files' remote blob SHAs at
+  the new commit match the local files byte-for-byte.**
+- **Tests**: `npm test` **29/29** in the real tree before shipping
+  (28 baseline + the parser block, portal proofs included); production
+  build green, `/api/stripe/portal` in the route table.
+- **Worker: no change needed.** The Contabo worker's import graph
+  (`worker/index.js` → `lib/store.js`, `lib/queue.js`,
+  `worker/stitch.js`) never loads `lib/billing.js`; the portal is
+  app-side only. No box files touched, no restart.
+- **Live verification (2026-12-30, after Vercel auto-deploy):**
+  landing **HTTP 200**; signed-out `POST /api/stripe/portal` →
+  **401** `{"error":"Not logged in."}` (the route exists and refuses
+  correctly — before this deploy it 404'd); live `/terms` serves the
+  portal cancel wording and "Effective December 30, 2026"; the
+  landing page still says "Cancel in one click" — **now true**.
+  **Gold proof:** signed in on the Play reviewer account
+  (`fdevinscott+playreview@gmail.com` — the project's own test
+  account, which carries a real Stripe customer ID, read read-only
+  from the profiles table), `POST /api/stripe/portal` → **200 with a
+  live `https://billing.stripe.com/p/session/…` URL**. Creating a
+  portal session charges nothing, cancels nothing, and modifies no
+  subscription; nothing inside the portal was opened or acted on.
+  `/api/auth/me` for that session returns `billingWired: true` and
+  the stored customer ID — the exact conditions under which the
+  dashboard renders the "Subscription & billing" panel.
+- **Honest limits:** (1) the dashboard panel's rendering in a real
+  browser is **not proven** by these checks — the dashboard is a
+  client component, so the panel's presence rests on the
+  byte-identical shipped code, the green build, and the verified
+  `/api/auth/me` conditions above. (2) The portal session's
+  dashboard return was not click-followed; the `return_url` binding
+  rests on the shipped code and the mock-Stripe unit proof. (3) The
+  portal configuration's feature toggles were not re-read from
+  Stripe here (connector `not_connected`, key not pulled) — Tasha's
+  2026-12-29 Dashboard verification stands as the record, with the
+  live session creation as functional corroboration.
+
 ## fal 422 plain-English errors (DEPLOYED 2026-12-30)
 
 Tasha's first scenes on project "Tasha Facebook Introduction"
