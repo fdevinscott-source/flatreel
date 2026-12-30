@@ -998,8 +998,9 @@ deploy proof first) was met by the portal ship above. Full package:
   `app/terms/page.js`, `README.md` — this change set only. Pre-push
   inventory: all five files' remote blob SHAs at head `6fc8089…`
   matched the local pre-change files byte-for-byte (clean base);
-  post-push read-back of the new commit's blob SHAs recorded in the
-  deploy report.
+  the push landed as commit `7059217e3a7a600966c4e64e6c37dfa2109c2d5e`
+  and all five files' remote blob SHAs at that commit read back
+  byte-for-byte identical to the local files.
 - **Worker:** pre-check proved the box's `lib/fal.js` / `lib/queue.js`
   were byte-identical (sha256) to the parser deploy's post-fix files;
   backups `*.bak-20261230-policy` made; new files copied and verified
@@ -1013,6 +1014,20 @@ deploy proof first) was met by the portal ship above. Full package:
   was SIGKILLed at 12:58:51, unlike the parser deploy's clean drain.
   Any job it held is recovered by the new process's sweep (every
   30s), which is the mechanism built for exactly that.
+- **Live verification (2026-12-30, after the web push above):**
+  landing page loads normally, and live `/terms` (fresh crawl
+  12:40 UTC) serves the new Prohibited content opening verbatim —
+  "**FlatReel does not allow nudity or pornography. Everything else
+  is permitted**, subject to the hard lines below: nothing illegal,
+  no sexual content involving minors, no non-consensual content, and
+  no deepfakes or faked likenesses of real people. Swimsuits and
+  bikinis are allowed." — followed by the provider-checker paragraph
+  and "Nudity or pornography." as the prohibited list's first item;
+  the portal cancel wording and "Effective December 30, 2026" are
+  served on the same page. (The Vercel deployment list itself was
+  not watched — the connector's team-scope authorization limit from
+  the parser deploy applies here too; the evidence is the confirmed
+  `main` push with byte-for-byte read-back plus the live page.)
 - **Honest limit:** the fallback itself is **not proven live** — it
   fires only on a real `model_moderated` Veo failure, and no
   synthetic failure was purchased to force one. It rests on the test
