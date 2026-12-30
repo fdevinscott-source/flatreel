@@ -375,4 +375,16 @@ ok('scenes proofs pass: caps, roll-up, fan-out fair-use, demo stitch, ffmpeg sti
   assert.equal(res.status, 0, 'scripts/test-scenes.mjs failed');
 });
 
+console.log('— billing portal (subprocess: mock Stripe) —');
+ok('billing portal proofs pass: signed-out / no-customer / with-customer / refusal, cancel at period end', () => {
+  const res = spawnSync(
+    process.execPath,
+    [fileURLToPath(new URL('./test-billing-portal.mjs', import.meta.url))],
+    { encoding: 'utf8' }
+  );
+  if (res.stdout) process.stdout.write(res.stdout);
+  if (res.status !== 0 && res.stderr) process.stderr.write(res.stderr);
+  assert.equal(res.status, 0, 'scripts/test-billing-portal.mjs failed');
+});
+
 console.log(`\nALL ${n} CHECKS PASSED`);

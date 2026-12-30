@@ -10,7 +10,7 @@ export default function TermsPage() {
     <div className="legal">
       <h1>Terms of Service</h1>
       <p className="effective">
-        Effective December 29, 2026. {PRODUCT_NAME} is operated by F. Devin Scott, Oklahoma
+        Effective December 30, 2026. {PRODUCT_NAME} is operated by F. Devin Scott, Oklahoma
         City, Oklahoma (“we,” “us”). By creating an account or using the service, you agree to
         these terms. Contact:{' '}
         <a href="mailto:fdevin@kizzyinvestments.com">fdevin@kizzyinvestments.com</a>, or 6608 N
@@ -39,10 +39,10 @@ export default function TermsPage() {
           plan, until you cancel.
         </li>
         <li>
-          <strong>Cancel at any time</strong> by emailing{' '}
-          <a href="mailto:fdevin@kizzyinvestments.com">fdevin@kizzyinvestments.com</a>.
-          Cancelling stops future charges; you keep access through the end of the period you
-          paid for.
+          <strong>Cancel at any time</strong> from your dashboard: <em>Manage billing /
+          Cancel</em> takes you to our secure billing portal, where you can also update your
+          payment method and see your invoices. Cancelling stops future charges; you keep
+          access through the end of the period you paid for.
         </li>
         <li>
           Founding members keep their founding price for as long as their subscription stays

@@ -17,6 +17,7 @@ export default function DashboardPage() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [subBusy, setSubBusy] = useState(false);
+  const [portalBusy, setPortalBusy] = useState(false);
   const [planIntent, setPlanIntent] = useState('monthly');
   const [creating, setCreating] = useState(false);
   const [newTitle, setNewTitle] = useState('');
@@ -141,6 +142,18 @@ export default function DashboardPage() {
     window.location.href = data.url;
   }
 
+  async function manageBilling() {
+    setPortalBusy(true);
+    setError('');
+    const res = await fetch('/api/stripe/portal', { method: 'POST' });
+    const data = await res.json().catch(() => ({}));
+    setPortalBusy(false);
+    if (!res.ok || !data.url) {
+      return setError(data.error || 'The billing portal is unavailable right now.');
+    }
+    window.location.href = data.url;
+  }
+
   async function logout() {
     await fetch('/api/auth/logout', { method: 'POST' });
     router.push('/');
@@ -206,6 +219,20 @@ export default function DashboardPage() {
               {subBusy ? 'Opening checkout…' : `Go annual — $${config.annualPriceUsd}/year`}
             </button>
           </div>
+        </div>
+      )}
+
+      {billingWired && user.stripeCustomerId && (
+        <div className="panel">
+          <h2>Subscription &amp; billing</h2>
+          <p className="hint">
+            Subscription: <strong>{user.subscriptionStatus}</strong>. Update your card,
+            download invoices, or cancel from the secure billing portal. Cancelling takes
+            effect at the end of the period you paid for — you keep access until then.
+          </p>
+          <button className="btn secondary" onClick={manageBilling} disabled={portalBusy}>
+            {portalBusy ? 'Opening billing…' : 'Manage billing / Cancel'}
+          </button>
         </div>
       )}
 
