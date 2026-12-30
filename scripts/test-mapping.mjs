@@ -19,6 +19,8 @@ import {
   falResultUrl,
   extractFalVideoUrl,
   falStatusFailure,
+  falResultFailure,
+  falErrorBodyFailure,
 } from '../lib/fal.js';
 import { validateImage, sniffImageType } from '../lib/images.js';
 import { publicJob } from '../lib/public-job.js';
@@ -240,6 +242,47 @@ ok('status failure parsing: COMPLETED can still mean failed', () => {
   );
   assert.match(falStatusFailure({ status: 'ERROR' }), /failed render/);
   assert.match(falStatusFailure({ status: 'FAILED' }), /failed render/);
+});
+ok('result failure parsing: real fal 422 bodies become plain English (measured 2026-12-30)', () => {
+  // Veo model_moderated: status said COMPLETED, result refused delivery.
+  const moderated = falResultFailure({
+    detail: [{
+      loc: ['body'],
+      msg: 'The content could not be processed because it contained material flagged by a content checker.',
+      type: 'content_policy_violation',
+      url: 'https://docs.fal.ai/errors#content_policy_violation',
+      input: '',
+      categories: ['model_moderated'],
+    }],
+  });
+  assert.match(moderated, /content checker rejected the finished render/);
+  assert.match(moderated, /Wan 2\.5/);
+  // Wan input rejection names the fields and the category; the echoed
+  // input (prompt text, signed image URL) is never carried through.
+  const inputFlag = falResultFailure({
+    detail: [
+      { loc: ['body', 'prompt'], msg: 'flagged', type: 'content_policy_violation', input: 'SECRET PROMPT TEXT', categories: ['sexual'] },
+      { loc: ['body', 'image_url'], msg: 'flagged', type: 'content_policy_violation', input: 'https://example.invalid/x.webp?token=SECRET', categories: ['sexual'] },
+    ],
+  });
+  assert.match(inputFlag, /flagged your prompt and your starting image/);
+  assert.match(inputFlag, /sexual/);
+  assert.ok(!inputFlag.includes('SECRET'), 'echoed fal input must never be persisted');
+  // Veo no_media_generated.
+  assert.match(
+    falResultFailure({ detail: [{ loc: ['body'], msg: 'long fal explanation', type: 'no_media_generated' }] }),
+    /could not generate a video/
+  );
+  // Unknown types keep fal's own msg; non-error bodies parse to null.
+  assert.match(
+    falResultFailure({ detail: [{ loc: ['body'], msg: 'boom', type: 'some_new_error' }] }),
+    /some_new_error.*boom/
+  );
+  assert.equal(falResultFailure({ video: { url: 'x' } }), null);
+  assert.equal(falResultFailure(null), null);
+  assert.equal(falErrorBodyFailure('{"detail":[]}'), null);
+  assert.equal(falErrorBodyFailure('<html>502</html>'), null);
+  assert.match(falErrorBodyFailure('{"detail":[{"loc":["body"],"msg":"m","type":"no_media_generated"}]}'), /could not generate/);
 });
 
 console.log('— image validation —');

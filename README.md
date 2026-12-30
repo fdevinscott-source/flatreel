@@ -736,3 +736,71 @@ no behavior changed.
   address the Terms, Privacy Policy, and store listing already
   publish. No support@flatreel.app was invented — that domain was
   registered 2026-12-29 but its email setup is not verified.
+
+## fal 422 plain-English errors (DEPLOYED 2026-12-30)
+
+Tasha's first scenes on project "Tasha Facebook Introduction"
+(`fb6af800-6cf0-496e-831c-76492ca8611a`) failed three of four: the Veo
+3.1 Lite image-to-video jobs for scenes 1–3 (`5a1acde5`, `c017f98c`,
+`36198ff2`, created 2026-12-30 11:29 UTC) settled failed while scene 4
+passed. Diagnosis (investigated same day, **graded PASS by Tasha, ship
+word given for the parser fix only**; full write-up in the fix
+proposal `DIAGNOSIS.md`):
+
+- **The refusal is output-side.** fal's status endpoint reports these
+  requests COMPLETED with real inference time (35–42s) and no error
+  fields; the result endpoint answers HTTP 422
+  `content_policy_violation`, `categories: ["model_moderated"]` — the
+  model's own checker withheld the finished render. fal names no
+  finer reason. Same shape as the Dec 29 gym-ad Veo refusal; Tasha's
+  manual re-queue of scenes 1–3 on Wan 2.5 (11:33 UTC) completed —
+  Wan accepts what Veo moderates.
+- **Our wording misframed it** as "Could not fetch the finished
+  render," and two slices (200 chars in `deliverFalResult`, 300 in
+  `friendlyError`) truncated fal's body mid-URL, dropping the
+  `categories` field — the most diagnostic part. Storing more raw
+  body was never an option: fal echoes the request `input` back,
+  including the signed image URL, and the dashboard prints stored
+  errors verbatim.
+
+**Fix (this deploy):**
+
+- **`lib/fal.js`** — new `falResultFailure()` / `falErrorBodyFailure()`:
+  parse fal's `detail[]` and compose plain English per failure class —
+  model-moderated → names the checker and points at Wan 2.5;
+  input-flagged → names prompt and/or starting image plus the
+  category; `no_media_generated` → plain retry guidance; unknown
+  types keep fal's own `msg`. The echoed `input` is never carried
+  into a stored error.
+- **`lib/queue.js`** — the submit path and `deliverFalResult` try the
+  parser first; only an unparseable body keeps the old wording. No
+  change to successful renders, the stuck-job sweep, or billing
+  (failed renders already cost the user nothing).
+- **Scope limit, stated plainly:** stored errors are written at
+  failure time and never re-parsed on read (`publicJob` passes
+  `error` through; the dashboard prints it as stored). The three
+  incident jobs keep their old truncated text — the parser improves
+  every failure from this deploy onward, it does not rewrite history.
+- **Auto-fallback deliberately NOT built.** Silently re-queuing a
+  moderated Veo render on Wan would create a new billable render
+  without the user choosing it. Tasha approved the direction —
+  visible one-retry fallback (Veo moderated → retry once on Wan,
+  user told, capped at one, cost/model change surfaced) — as a
+  follow-up on top of this parser, not part of this deploy.
+
+**Tests:** `npm test` **29/29** in the local tree, including one new
+check block in `scripts/test-mapping.mjs` built from the three real
+fal body shapes measured that morning, with an assertion that echoed
+input (prompt text / signed URL) never reaches the stored message;
+production build green. (The repo copy of the harness carries the
+same new block; the local tree additionally carries the undeployed
+billing-portal block — see that section.)
+
+**Deployment:** web — snapshot push to GitHub `main` (Vercel
+auto-deploy) with `lib/fal.js`, `lib/queue.js`,
+`scripts/test-mapping.mjs`, `README.md`. Worker — `lib/fal.js` +
+`lib/queue.js` copied to `/opt/flatreel-worker/lib/` on the Contabo
+box (backups `*.bak-20261230-fal422`; box copies verified
+byte-identical to the local post-fix files by sha256), service
+restarted 2026-12-30 12:43:37 CET (MainPID 10782) and confirmed
+active, clean startup in the journal.
