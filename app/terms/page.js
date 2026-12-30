@@ -73,8 +73,23 @@ export default function TermsPage() {
       </p>
 
       <h2>Prohibited content</h2>
+      <p>
+        <strong>
+          {PRODUCT_NAME} does not allow nudity or pornography. Everything else is
+          permitted
+        </strong>
+        , subject to the hard lines below: nothing illegal, no sexual content involving
+        minors, no non-consensual content, and no deepfakes or faked likenesses of real
+        people. Swimsuits and bikinis are allowed.
+      </p>
+      <p>
+        Our generation providers also run their own content checkers, and a provider may
+        refuse a render these terms allow. When that happens we tell you in plain English
+        what was refused — and where another model can run it, we say so.
+      </p>
       <p>You may not use {PRODUCT_NAME} to create:</p>
       <ul>
+        <li>Nudity or pornography.</li>
         <li>
           Prompts that name or describe real, identifiable people, or deepfakes of real
           people.

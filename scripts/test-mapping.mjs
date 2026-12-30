@@ -21,9 +21,13 @@ import {
   falStatusFailure,
   falResultFailure,
   falErrorBodyFailure,
+  falFailureKind,
+  falErrorBodyKind,
 } from '../lib/fal.js';
 import { validateImage, sniffImageType } from '../lib/images.js';
 import { publicJob } from '../lib/public-job.js';
+import { checkPrompt } from '../lib/moderation.js';
+import { wanFallbackEligible } from '../lib/queue.js';
 
 let n = 0;
 const ok = (name, fn) => { fn(); n++; console.log(`  ok ${name}`); };
@@ -385,6 +389,79 @@ ok('billing portal proofs pass: signed-out / no-customer / with-customer / refus
   if (res.stdout) process.stdout.write(res.stdout);
   if (res.status !== 0 && res.stderr) process.stderr.write(res.stderr);
   assert.equal(res.status, 0, 'scripts/test-billing-portal.mjs failed');
+});
+
+console.log('— content policy (2026-12-30): hard-set moderation, failure kinds, Wan fallback gate, Terms line —');
+ok('moderation blocks every hard-protection term', () => {
+  const hard = [
+    'deepfake', 'child porn', 'csam', 'underage', 'minor girl', 'minor boy',
+    'non-consensual', 'nonconsensual', 'revenge porn',
+  ];
+  for (const term of hard) {
+    assert.equal(checkPrompt(`a video about ${term} things`).ok, false, `must block: ${term}`);
+  }
+});
+ok('moderation blocks every name on the real-people list', () => {
+  const people = [
+    'joe biden', 'donald trump', 'barack obama', 'elon musk', 'taylor swift',
+    'beyonce', 'beyoncé', 'kim kardashian', 'tom cruise', 'the president',
+  ];
+  for (const name of people) {
+    assert.equal(checkPrompt(`a clip of ${name} dancing`).ok, false, `must block: ${name}`);
+  }
+});
+ok('moderation adds NO nudity/porn/swimwear blocklist of its own (the Terms + provider checkers carry that line)', () => {
+  assert.equal(checkPrompt('a woman in a bikini walks along the beach at sunset').ok, true);
+  assert.equal(checkPrompt('a surfer in a thong swimsuit rides a wave').ok, true);
+  assert.equal(checkPrompt('a shirtless man flexes in a gym, saying "FlatReel is for real"').ok, true);
+  assert.equal(checkPrompt('a lighthouse keeper watches the storm roll in').ok, true);
+});
+ok('failure kinds classify the real fal body shapes', () => {
+  assert.equal(
+    falFailureKind({ detail: [{ loc: ['body'], msg: 'm', type: 'content_policy_violation', categories: ['model_moderated'] }] }),
+    'model_moderated'
+  );
+  assert.equal(
+    falFailureKind({ detail: [{ loc: ['body', 'prompt'], msg: 'm', type: 'content_policy_violation', categories: ['sexual'] }] }),
+    'input_flagged'
+  );
+  assert.equal(
+    falFailureKind({ detail: [{ loc: ['body', 'image_url'], msg: 'm', type: 'content_policy_violation', categories: ['sexual'] }] }),
+    'input_flagged'
+  );
+  assert.equal(
+    falFailureKind({ detail: [{ loc: ['body'], msg: 'm', type: 'no_media_generated' }] }),
+    'no_media_generated'
+  );
+  assert.equal(falFailureKind({ video: { url: 'x' } }), null);
+  assert.equal(falFailureKind(null), null);
+  assert.equal(
+    falErrorBodyKind('{"detail":[{"loc":["body"],"msg":"m","type":"content_policy_violation","categories":["model_moderated"]}]}'),
+    'model_moderated'
+  );
+  assert.equal(falErrorBodyKind('<html>502</html>'), null);
+  assert.equal(falErrorBodyKind(''), null);
+});
+ok('Wan fallback gate: model_moderated Veo only — one retry, never a loop, never on other classes', () => {
+  const err = (falKind) => Object.assign(new Error('x'), { falKind });
+  assert.equal(wanFallbackEligible({ modelId: 'veo-31-lite' }, err('model_moderated')), true);
+  // Never on input-flagged, no_media_generated, generic, or unclassified failures.
+  assert.equal(wanFallbackEligible({ modelId: 'veo-31-lite' }, err('input_flagged')), false);
+  assert.equal(wanFallbackEligible({ modelId: 'veo-31-lite' }, err('no_media_generated')), false);
+  assert.equal(wanFallbackEligible({ modelId: 'veo-31-lite' }, err('provider_error')), false);
+  assert.equal(wanFallbackEligible({ modelId: 'veo-31-lite' }, new Error('plain')), false);
+  // Cap at one by construction: the retry is a Wan job, and Wan (or any
+  // non-Veo) jobs are never eligible — a fallback can never fall back.
+  assert.equal(wanFallbackEligible({ modelId: 'wan-25' }, err('model_moderated')), false);
+  assert.equal(wanFallbackEligible({ modelId: 'minimax-hailuo-23' }, err('model_moderated')), false);
+});
+ok('Terms page states the content line plainly', () => {
+  const terms = fs.readFileSync(new URL('../app/terms/page.js', import.meta.url), 'utf8');
+  assert.match(terms, /does not allow nudity or pornography/);
+  assert.match(terms, /Everything else is\s+permitted/);
+  assert.match(terms, /deepfakes or faked\s+likenesses of real\s+people/);
+  assert.match(terms, /Swimsuits and bikinis are\s+allowed/);
+  assert.match(terms, /Nudity or pornography\./);
 });
 
 console.log(`\nALL ${n} CHECKS PASSED`);

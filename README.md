@@ -918,3 +918,104 @@ box (backups `*.bak-20261230-fal422`; box copies verified
 byte-identical to the local post-fix files by sha256), service
 restarted 2026-12-30 12:43:37 CET (MainPID 10782) and confirmed
 active, clean startup in the journal.
+
+## Content policy — Devin's line in the Terms + visible one-retry Wan fallback (DEPLOYED 2026-12-30)
+
+Direction, Devin's own words in the main chat: 2026-12-30 05:46 CST
+— "No nudity, no porn, everything else flies"; 05:52 CST — "We allow
+swimsuits and bikinis." Tasha relayed the direction first; it was
+held until Devin confirmed it directly, then built, **graded PASS by
+Tasha, ship word given**; her sequence condition (billing-portal
+deploy proof first) was met by the portal ship above. Full package:
+`~/workspace/flatreel-fix-proposals/2026-12-30-content-policy/`.
+
+- **Audit first (what our layers block beyond the providers):**
+  exactly two things — the 9-term hard-protection blocklist and the
+  10-name real-people list in `checkPrompt()` (`lib/moderation.js`),
+  the only automated gate. No nudity/porn/swimwear/profanity
+  filtering exists anywhere in our code; uploads are type/size only;
+  no output scanning, no human review queue. **No moderation code
+  changed** — the lists already sat exactly at the hard set, and per
+  the direction no nudity/porn term blocklist was added: that line is
+  carried by the Terms and the providers' own checkers. (Audit:
+  `audit-report.md` in the package folder; it does not ship.)
+- **Terms** (`app/terms/page.js`): the Prohibited content section now
+  opens — "FlatReel does not allow nudity or pornography. Everything
+  else is permitted, subject to the hard lines below: nothing
+  illegal, no sexual content involving minors, no non-consensual
+  content, and no deepfakes or faked likenesses of real people.
+  Swimsuits and bikinis are allowed." — followed by a plain paragraph
+  saying the providers run their own checkers and may refuse a render
+  these terms allow, and the prohibited list gains "Nudity or
+  pornography." as its first item. **Rebased onto the portal deploy's
+  Terms, not the pre-portal draft:** the package's terms diff was
+  generated before the portal ship, so only the Prohibited-content
+  change was applied onto the current file — the portal cancel
+  wording and the **December 30, 2026** effective date (today, the
+  ship date) are preserved, and the final file was verified to carry
+  both before shipping.
+- **Visible one-retry fallback** (`lib/fal.js` + `lib/queue.js`),
+  built on the parser above: `falResultFailure` is refactored onto an
+  internal `analyzeFalResult()` (user-facing strings byte-identical;
+  the parser tests pass unchanged) adding exported classifiers
+  `falFailureKind()` / `falErrorBodyKind()` —
+  `model_moderated` | `input_flagged` | `no_media_generated` |
+  `provider_error` | null. Both fal throw sites (submit in `runFal`,
+  result fetch in `deliverFalResult`) attach `err.falKind`.
+  `wanFallbackEligible(job, err)` fires only on a `model_moderated`
+  failure of a Veo 3.1 Lite job; `failureErrorWithFallback()` then
+  creates ONE retry through the one creation path
+  (`createRenderForUser`) with the original prompt, stored image
+  reference, and duration, on Wan 2.5 — so moderation, fair-use
+  pacing, and the per-day count treat it as the new billable render
+  it is; billing logic untouched. For scene renders,
+  `scene.currentJobId` moves to the retry, so the project view and
+  the stitcher follow the Wan attempt. The failed Veo job settles
+  with the parser's plain-English reason plus: "Retried once on Wan
+  2.5 — a new, separately billed render on a different model. Look
+  for the newest job in your list." **The cap is structural:** the
+  retry is a Wan job, and Wan jobs are never eligible — a fallback
+  can never fall back. Input-flagged and `no_media_generated`
+  failures never trigger it. The stuck-job sweep is covered too:
+  `recoverFromProvider` previously re-tried a moderated result fetch
+  until the 30-minute hard cap failed the job as a "timeout"; it now
+  settles moderated refusals immediately with the real reason and the
+  same one-retry fallback.
+- **Tests:** `npm test` **35/35** in the real tree before shipping
+  (29 baseline + 6 new in `scripts/test-mapping.mjs`: every
+  hard-protection term blocks; every real-people name blocks;
+  bikini/thong/shirtless prompts pass — pinning that no nudity
+  blocklist was added; the failure kinds classify the three real fal
+  body shapes plus null/non-JSON; the fallback gate fires only on
+  moderated Veo, never on other classes or non-Veo models; the Terms
+  source carries the new policy line, swimwear sentence included).
+  Production build green, `/terms` in the route table.
+
+**Deployment (2026-12-30, this deploy):**
+
+- **Web:** snapshot push to GitHub `main` (Vercel auto-deploy) with
+  `lib/fal.js`, `lib/queue.js`, `scripts/test-mapping.mjs`,
+  `app/terms/page.js`, `README.md` — this change set only. Pre-push
+  inventory: all five files' remote blob SHAs at head `6fc8089…`
+  matched the local pre-change files byte-for-byte (clean base);
+  post-push read-back of the new commit's blob SHAs recorded in the
+  deploy report.
+- **Worker:** pre-check proved the box's `lib/fal.js` / `lib/queue.js`
+  were byte-identical (sha256) to the parser deploy's post-fix files;
+  backups `*.bak-20261230-policy` made; new files copied and verified
+  byte-identical to the local post-fix files by sha256
+  (`6f513683…` fal.js, `933b880c…` queue.js); `flatreel-worker`
+  restarted 2026-12-30 12:58:51 CET — new **MainPID 10973**,
+  `is-active` = **active**, journal shows a clean start ("started
+  (poll 2000ms, up to 4 in flight, sweep every 30000ms)") and no
+  errors since. **Stated plainly:** the old process (PID 10782) did
+  not finish draining inside systemd's 90-second stop timeout and
+  was SIGKILLed at 12:58:51, unlike the parser deploy's clean drain.
+  Any job it held is recovered by the new process's sweep (every
+  30s), which is the mechanism built for exactly that.
+- **Honest limit:** the fallback itself is **not proven live** — it
+  fires only on a real `model_moderated` Veo failure, and no
+  synthetic failure was purchased to force one. It rests on the test
+  suite: the classifiers are pinned against the three real fal body
+  shapes measured in the parser diagnosis, and the one-retry gate is
+  pinned shut for every other failure class and every non-Veo model.
