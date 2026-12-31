@@ -4,7 +4,7 @@ import { studioBuyHref, studioLinksLive } from '../../lib/studio-links.js';
 export const metadata = {
   title: `${PRODUCT_NAME} Ad Studio — Your ads, made for you. Every month.`,
   description:
-    'Short vertical video ads for your business — made from your photos, written around your offers, delivered ready to post. $499 setup + $299/month for 12 ads a month. First ad free.',
+    'Short vertical video ads for your business — made from your photos, written around your offers, delivered ready to post. $499 setup, then Starter $299/month for 12 ads, Growth $499/month for 24, Scale $599/month for 30. First ad free.',
 };
 
 const SAMPLE_MAILTO =
@@ -30,7 +30,7 @@ export default function Studio() {
             </a>
           </div>
           <p className="pain">
-            $499 setup + $299/month · 12 ads a month · Cancel anytime
+            $499 setup, then pick your pace: Starter $299/month · 12 ads — Growth $499/month · 24 ads — Scale $599/month · 30 ads · Cancel anytime
           </p>
         </div>
       </div>
@@ -119,8 +119,8 @@ export default function Studio() {
           <div className="card">
             <h3>3. Get your ads.</h3>
             <p>
-              12 vertical videos a month with captions, ready to post — or we post them
-              for you when you connect your pages.
+              Your tier&rsquo;s vertical videos every month with captions, ready to post
+              — or we post them for you when you connect your pages.
             </p>
           </div>
         </div>
@@ -131,8 +131,9 @@ export default function Studio() {
         <div className="price-card">
           <ul>
             <li>
-              12 vertical video ads a month (9:16, up to 10 seconds — built for Facebook,
-              Instagram, TikTok, Shorts)
+              Vertical video ads every month (9:16, up to 10 seconds — built for
+              Facebook, Instagram, TikTok, Shorts) — 12 on Starter, 24 on Growth, 30
+              on Scale
             </li>
             <li>Captions written for every ad</li>
             <li>The AI label the platforms require, on every ad</li>
@@ -169,6 +170,91 @@ export default function Studio() {
             </p>
           )}
         </div>
+      </section>
+
+      <section className="block" id="pricing">
+        <h2>Pick your pace</h2>
+        <p className="lede">
+          Every tier starts with the same $499 setup — brand kit, offer library, and
+          your approved claims file — and the same terms: prepaid monthly, no
+          contract, cancel anytime.
+        </p>
+        <div className="cards">
+          <div className="card">
+            <h3>Starter — $299/month</h3>
+            <p>
+              12 vertical video ads a month. For a business posting a few times a
+              week.
+            </p>
+            <a
+              className="btn"
+              href={studioBuyHref('setup', 'Ad Studio — setup ($499)')}
+            >
+              Start — $499 setup
+            </a>{' '}
+            <a
+              className="btn secondary"
+              href={studioBuyHref('monthly', 'Ad Studio — monthly ($299/month)')}
+            >
+              Subscribe — $299/month
+            </a>
+          </div>
+          <div className="card">
+            <h3>Growth — $499/month</h3>
+            <p>
+              24 vertical video ads a month. For a business with more than one offer,
+              location, or service to rotate.
+            </p>
+            <a
+              className="btn"
+              href={studioBuyHref('setup', 'Ad Studio — setup ($499)')}
+            >
+              Start — $499 setup
+            </a>{' '}
+            <a
+              className="btn secondary"
+              href={studioBuyHref('growth', 'Ad Studio — Growth ($499/month)')}
+            >
+              Subscribe — $499/month
+            </a>
+          </div>
+          <div className="card">
+            <h3>Scale — $599/month</h3>
+            <p>
+              30 vertical video ads a month. For a business posting near-daily across
+              services or locations.
+            </p>
+            <a
+              className="btn"
+              href={studioBuyHref('setup', 'Ad Studio — setup ($499)')}
+            >
+              Start — $499 setup
+            </a>{' '}
+            <a
+              className="btn secondary"
+              href={studioBuyHref('scale', 'Ad Studio — Scale ($599/month)')}
+            >
+              Subscribe — $599/month
+            </a>
+          </div>
+        </div>
+        <p className="lede">
+          Need more this month? Existing clients can add an Extra Pack — 6 more ads
+          for $149.
+        </p>
+        <div className="cta-row" style={{ justifyContent: 'flex-start' }}>
+          <a
+            className="btn"
+            href={studioBuyHref('extraPack', 'Ad Studio — Extra Pack ($149)')}
+          >
+            Add Extra Pack — $149
+          </a>
+        </div>
+        <p className="fineprint">Extra Pack is for existing Ad Studio clients.</p>
+        <p className="lede">
+          Not sure? Start free: we&rsquo;ll make your first ad from your own photo,
+          watermarked, no card — judge the work before a dollar moves.
+        </p>
       </section>
 
       <section className="block" id="honest">
@@ -210,13 +296,26 @@ export default function Studio() {
           <dt>Is this AI?</dt>
           <dd>
             Yes — made with AI from your real photos, labeled the way the platforms
-            require, and human-checked before you see it. That&rsquo;s how it costs $299
+            require, and human-checked before you see it. That&rsquo;s how plans start at $299
             instead of camera-crew prices.
           </dd>
           <dt>Do I have to film anything?</dt>
           <dd>No. Your existing photos are the raw material.</dd>
           <dt>Who approves the ads?</dt>
           <dd>You do — every claim, in writing, before production.</dd>
+          <dt>Which tier should I pick?</dt>
+          <dd>
+            Count the posts you actually want to make. A few a week is Starter (12).
+            Something most days, or several offers to rotate, is Growth (24).
+            Near-daily across services or locations is Scale (30). You can move up or
+            down at a month boundary — unused ads don&rsquo;t roll over on any tier,
+            so pick the count you&rsquo;ll use.
+          </dd>
+          <dt>Can I get extra ads?</dt>
+          <dd>
+            Yes — existing clients can add 6 ads for $149 anytime; same terms,
+            delivered in 3–5 business days.
+          </dd>
           <dt>What if I don&rsquo;t like the first one?</dt>
           <dd>
             Your first ad is a free watermarked sample. Judge the work before a dollar
