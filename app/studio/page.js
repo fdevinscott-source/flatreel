@@ -43,60 +43,22 @@ export default function Studio() {
         </p>
         <div className="proof-grid">
           <figure className="proof-card">
-            <video
-              controls
-              preload="none"
-              playsInline
-              poster="/api/gallery/regina-beach.jpg"
-              aria-label="Regina beach-walk ad made with FlatReel"
-            >
-              <source src="/api/gallery/regina-beach.mp4" type="video/mp4" />
+            <video className="portrait" controls preload="none" playsInline poster="/api/gallery/dental.jpg" aria-label="Dental practice welcome ad made with FlatReel">
+              <source src="/api/gallery/dental.mp4" type="video/mp4" />
             </video>
-            <figcaption>
-              <div className="proof-tags">
-                <span className="proof-tag">Made on {PRODUCT_NAME}</span>
-                <span className="proof-tag">Veo 3.1 Lite</span>
-              </div>
-              <h3>Regina beach-walk ad</h3>
-            </figcaption>
+            <figcaption><div className="proof-tags"><span className="proof-tag">Made on {PRODUCT_NAME}</span><span className="proof-tag">Dental</span></div><h3>Dental practice welcome ad</h3></figcaption>
           </figure>
           <figure className="proof-card">
-            <video
-              className="portrait"
-              controls
-              preload="none"
-              playsInline
-              poster="/api/gallery/gym-flex.jpg"
-              aria-label="Gym ad with spoken line made with FlatReel"
-            >
-              <source src="/api/gallery/gym-flex.mp4" type="video/mp4" />
+            <video className="portrait" controls preload="none" playsInline poster="/api/gallery/roofing.jpg" aria-label="Roofing crew ad made with FlatReel">
+              <source src="/api/gallery/roofing.mp4" type="video/mp4" />
             </video>
-            <figcaption>
-              <div className="proof-tags">
-                <span className="proof-tag">Made on {PRODUCT_NAME}</span>
-                <span className="proof-tag">Wan 2.5</span>
-              </div>
-              <h3>Gym ad with spoken line</h3>
-            </figcaption>
+            <figcaption><div className="proof-tags"><span className="proof-tag">Made on {PRODUCT_NAME}</span><span className="proof-tag">Roofing</span></div><h3>Roofing crew ad</h3></figcaption>
           </figure>
           <figure className="proof-card">
-            <video
-              className="portrait"
-              controls
-              preload="none"
-              playsInline
-              poster="/api/studio-media/enodare-puzzle-tee.jpg"
-              aria-label="Enodare Wear puzzle-tee ad made with FlatReel from one product photo"
-            >
+            <video className="portrait" controls preload="none" playsInline poster="/api/studio-media/enodare-puzzle-tee.jpg" aria-label="Enodare Wear puzzle-tee ad made with FlatReel from one product photo">
               <source src="/api/studio-media/enodare-puzzle-tee.mp4" type="video/mp4" />
             </video>
-            <figcaption>
-              <div className="proof-tags">
-                <span className="proof-tag">Made on {PRODUCT_NAME}</span>
-                <span className="proof-tag">Wan 2.5</span>
-              </div>
-              <h3>Enodare Wear puzzle-tee ad — from one product photo</h3>
-            </figcaption>
+            <figcaption><div className="proof-tags"><span className="proof-tag">Made on {PRODUCT_NAME}</span><span className="proof-tag">Wan 2.5</span></div><h3>Enodare Wear puzzle-tee ad — from one product photo</h3></figcaption>
           </figure>
         </div>
       </section>
@@ -136,7 +98,7 @@ export default function Studio() {
               on Scale
             </li>
             <li>Captions written for every ad</li>
-            <li>The AI label the platforms require, on every ad</li>
+            <li>Delivered clean — no AI stamp burned in. Disclosure is your call; we show you exactly where each platform&rsquo;s AI label switch is</li>
             <li>Full ownership — yours for organic and paid use, forever</li>
             <li>
               Setup covers your brand kit, offer library, and approved claims file;
@@ -295,9 +257,7 @@ export default function Studio() {
         <dl className="faq">
           <dt>Is this AI?</dt>
           <dd>
-            Yes — made with AI from your real photos, labeled the way the platforms
-            require, and human-checked before you see it. That&rsquo;s how plans start at $299
-            instead of camera-crew prices.
+            Yes — made with AI from your real photos, and human-checked before you see it. We don&rsquo;t burn an AI stamp into your videos. Meta, TikTok, and the FTC may require you to turn on the platform&rsquo;s AI label when you post or advertise — that&rsquo;s your responsibility, and we walk you through the switch at onboarding. That&rsquo;s how plans start at $299 instead of camera-crew prices.
           </dd>
           <dt>Do I have to film anything?</dt>
           <dd>No. Your existing photos are the raw material.</dd>

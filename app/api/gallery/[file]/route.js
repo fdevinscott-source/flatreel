@@ -1,8 +1,10 @@
 import {
-  GALLERY_REGINA_VIDEO_B64,
-  GALLERY_REGINA_POSTER_B64,
-  GALLERY_GYM_VIDEO_B64,
-  GALLERY_GYM_POSTER_B64,
+  GALLERY_CLASSY_VIDEO_B64,
+  GALLERY_CLASSY_POSTER_B64,
+  GALLERY_DENTAL_VIDEO_B64,
+  GALLERY_DENTAL_POSTER_B64,
+  GALLERY_ROOFING_VIDEO_B64,
+  GALLERY_ROOFING_POSTER_B64,
 } from '../../../../lib/gallery-media-data';
 
 // Serves the landing-page proof-gallery media from the base64 payloads in
@@ -11,10 +13,12 @@ import {
 // else 404s. MP4s support Range requests so browsers can start playback
 // before the whole file lands.
 const MEDIA = {
-  'regina-beach.mp4': { b64: GALLERY_REGINA_VIDEO_B64, type: 'video/mp4' },
-  'regina-beach.jpg': { b64: GALLERY_REGINA_POSTER_B64, type: 'image/jpeg' },
-  'gym-flex.mp4': { b64: GALLERY_GYM_VIDEO_B64, type: 'video/mp4' },
-  'gym-flex.jpg': { b64: GALLERY_GYM_POSTER_B64, type: 'image/jpeg' },
+  'classy-studio.mp4': { b64: GALLERY_CLASSY_VIDEO_B64, type: 'video/mp4' },
+  'classy-studio.jpg': { b64: GALLERY_CLASSY_POSTER_B64, type: 'image/jpeg' },
+  'dental.mp4': { b64: GALLERY_DENTAL_VIDEO_B64, type: 'video/mp4' },
+  'dental.jpg': { b64: GALLERY_DENTAL_POSTER_B64, type: 'image/jpeg' },
+  'roofing.mp4': { b64: GALLERY_ROOFING_VIDEO_B64, type: 'video/mp4' },
+  'roofing.jpg': { b64: GALLERY_ROOFING_POSTER_B64, type: 'image/jpeg' },
 };
 
 export async function GET(request, { params }) {
