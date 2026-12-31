@@ -10,9 +10,9 @@ export default function PrivacyPage() {
     <div className="legal">
       <h1>Privacy Policy</h1>
       <p className="effective">
-        Effective December 24, 2026. {PRODUCT_NAME} is operated by F. Devin Scott, Oklahoma
+        Effective December 31, 2026. {PRODUCT_NAME} is operated by F. Devin Scott, Oklahoma
         City, Oklahoma (“we,” “us”). Questions about this policy or your information:{' '}
-        <a href="mailto:fdevin@kizzyinvestments.com">fdevin@kizzyinvestments.com</a>, or 6608 N
+        <a href="mailto:support@flatreel.app">support@flatreel.app</a>, or 6608 N
         Western Ave, Unit 136, Oklahoma City, OK 73116.
       </p>
 
@@ -72,7 +72,7 @@ export default function PrivacyPage() {
         information we hold about you, to request its deletion, and to opt out of the sale or
         sharing of your personal information. As stated above, we do not sell or share
         personal information for cross-context advertising. To make a request, contact us at{' '}
-        <a href="mailto:fdevin@kizzyinvestments.com">fdevin@kizzyinvestments.com</a>. We will
+        <a href="mailto:support@flatreel.app">support@flatreel.app</a>. We will
         not discriminate against you for exercising these rights.
       </p>
 
@@ -117,7 +117,7 @@ export default function PrivacyPage() {
       <h2>Contact</h2>
       <p>
         Privacy requests, questions, or complaints:{' '}
-        <a href="mailto:fdevin@kizzyinvestments.com">fdevin@kizzyinvestments.com</a>, or F.
+        <a href="mailto:support@flatreel.app">support@flatreel.app</a>, or F.
         Devin Scott, 6608 N Western Ave, Unit 136, Oklahoma City, OK 73116.
       </p>
     </div>

@@ -10,10 +10,10 @@ export default function TermsPage() {
     <div className="legal">
       <h1>Terms of Service</h1>
       <p className="effective">
-        Effective December 30, 2026. {PRODUCT_NAME} is operated by F. Devin Scott, Oklahoma
+        Effective December 31, 2026. {PRODUCT_NAME} is operated by F. Devin Scott, Oklahoma
         City, Oklahoma (“we,” “us”). By creating an account or using the service, you agree to
         these terms. Contact:{' '}
-        <a href="mailto:fdevin@kizzyinvestments.com">fdevin@kizzyinvestments.com</a>, or 6608 N
+        <a href="mailto:support@flatreel.app">support@flatreel.app</a>, or 6608 N
         Western Ave, Unit 136, Oklahoma City, OK 73116.
       </p>
 
@@ -106,7 +106,7 @@ export default function TermsPage() {
       <p>
         Rights holders, and people depicted in content on {PRODUCT_NAME}, can request removal
         by writing to{' '}
-        <a href="mailto:fdevin@kizzyinvestments.com">fdevin@kizzyinvestments.com</a> with
+        <a href="mailto:support@flatreel.app">support@flatreel.app</a> with
         enough detail to identify the content. We act on verified requests promptly.
       </p>
 
@@ -135,7 +135,7 @@ export default function TermsPage() {
         If we change these terms, we will post the updated version here and update the
         effective date. Continuing to use the service after a change takes effect means you
         accept the new terms. Questions:{' '}
-        <a href="mailto:fdevin@kizzyinvestments.com">fdevin@kizzyinvestments.com</a>.
+        <a href="mailto:support@flatreel.app">support@flatreel.app</a>.
       </p>
     </div>
   );

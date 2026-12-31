@@ -64,6 +64,10 @@ export default function RootLayout({ children }) {
             <a href="/privacy">Privacy Policy</a>
             <a href="/terms">Terms of Service</a>
           </p>
+          <p>
+            Questions or trouble? Email support at{' '}
+            <a href="mailto:support@flatreel.app">support@flatreel.app</a>.
+          </p>
         </footer>
       </body>
     </html>
