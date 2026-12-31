@@ -1079,3 +1079,16 @@ counts, or results numbers — none exist yet.
   `/studio` prerendered static, `/api/studio-media/[file]` in the
   route table. Local production-server smoke test: `/studio` 200,
   poster 200 (14,075 B), video Range request 206, unknown file 404.
+- **Deployment (2026-12-31):** snapshot push to GitHub `main` landed
+  as commit `5f481e76bb25a1da7423c263d7c78f5b4cc3b1d3` (app/studio/
+  page.js, app/api/studio-media/[file]/route.js, lib/studio-media-
+  data.js, lib/studio-links.js, app/layout.js, README.md); all six
+  remote blob SHAs read back byte-for-byte identical to local.
+  **Live verification:** `flatreel-app.vercel.app/studio` serves 200
+  with the hero line, the "$499 setup + $299/month · 12 ads a month ·
+  Cancel anytime" line, the $99 realtor section, and the free-sample
+  mailto CTAs; the Enodare poster serves 200 and its video answers
+  Range requests with 206, as does the existing gallery media.
+  The buy buttons currently resolve to pre-addressed support@ emails
+  with the "checkout is being connected" fineprint — the Stripe
+  Payment Links remain uncreated (blocker in the section above).
