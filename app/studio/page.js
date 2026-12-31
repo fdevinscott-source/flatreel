@@ -213,6 +213,11 @@ export default function Studio() {
           </a>
         </div>
         <p className="fineprint">Extra Pack is for existing Ad Studio clients.</p>
+        <p>
+          Need it on TV? Existing clients can add a broadcast TV version of any ad — $149 per ad.
+          1920×1080 master, broadcast loudness and captions file, standard spot lengths.
+          Picture is upscaled from our 720p render, captions are delivered as a file for the station/delivery house to merge, and every TV version carries an on-screen synthetic-performer disclosure where required.
+        </p>
         <p className="lede">
           Not sure? Start free: we&rsquo;ll make your first ad from your own photo,
           watermarked, no card — judge the work before a dollar moves.
