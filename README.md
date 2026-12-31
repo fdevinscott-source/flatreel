@@ -1034,3 +1034,48 @@ deploy proof first) was met by the portal ship above. Full package:
   suite: the classifiers are pinned against the three real fal body
   shapes measured in the parser diagnosis, and the one-retry gate is
   pinned shut for every other failure class and every non-Veo model.
+
+## Ad Studio page — /studio (BUILT + DEPLOYED 2026-12-31)
+
+The done-for-you offer (Steps 1–5, graded pass by Tasha; Devin
+approved): FlatReel Ad Studio makes 12 vertical video ads a month for
+local businesses — $499 setup + $299/month, cancel anytime — plus
+realtor listing videos at $99 per listing. Copy source of truth:
+`~/workspace/flatreel-ad-studio/step5-studio-page-draft.md`, carried
+onto the page verbatim (hero, proof, how it works, what you get, the
+honest part, realtors, FAQ, bottom CTA). No testimonials, client
+counts, or results numbers — none exist yet.
+
+- **`app/studio/page.js`** — the page, built on the site's existing
+  classes (hero, proof-grid/cards, cards, price-card, faq). Free-sample
+  CTAs (hero + bottom) are `mailto:support@flatreel.app` — the live
+  support alias is the intake door until a form exists.
+- **Proof** — the three verified FlatReel-made pieces, playable:
+  Regina beach ad and Devin gym ad reuse the existing
+  `/api/gallery/...` assets; the Enodare puzzle-tee ad (Wan 2.5
+  image-to-video from one product photo, rendered 2026-12-31) is
+  served by the new **`app/api/studio-media/[file]/route.js`** from
+  **`lib/studio-media-data.js`** — its own route/module so each media
+  payload compiles separately, payloads as SINGLE string literals on
+  one line (the wrapped-concatenation segfault documented in
+  gallery-media-data.js applies here too — it bit during this build).
+  Web copy transcoded like the other gallery copies: 588×882, H.264
+  CRF 28 (709 KB) from the 784×1176 raw render; poster = frame at 1.0s.
+- **Buy buttons** read their URLs from **`lib/studio-links.js`**
+  (`STUDIO_PAYMENT_LINKS`) — the single place the three Stripe Payment
+  Links go when created. **Stated plainly: the links do NOT exist
+  yet.** The Stripe connector read `not_connected` from this sandbox
+  and no Stripe secret key is available here or on the worker box
+  (house rule: the live key is never pulled), so no Payment Links
+  could be created in the FlatReel account. While a link is null its
+  button falls back to a pre-addressed email to
+  support@flatreel.app, and the page says so in a fineprint line under
+  the buttons — the note disappears automatically once all three
+  links are pasted in. No URL or price ID was invented.
+- **`app/layout.js`** — one nav link added: "Ad Studio" → `/studio`.
+  Nothing else changed; `app/api/gallery/[file]/route.js` was verified
+  byte-identical to its remote blob (untouched by this deploy).
+- **Tests/build:** `npm test` **35/35**; production build green —
+  `/studio` prerendered static, `/api/studio-media/[file]` in the
+  route table. Local production-server smoke test: `/studio` 200,
+  poster 200 (14,075 B), video Range request 206, unknown file 404.

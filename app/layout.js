@@ -39,6 +39,7 @@ export default function RootLayout({ children }) {
           <nav>
             <a href="/#how">How it works</a>
             <a href="/#pricing">Pricing</a>
+            <a href="/studio">Ad Studio</a>
             <a href="/dashboard">Dashboard</a>
             <a href="/dashboard#clips">Your clips</a>
             <a href="/login">Log in</a>
