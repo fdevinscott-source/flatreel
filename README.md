@@ -8,8 +8,8 @@
 720p, clips up to 10 seconds, two renders at a time per user, progressive
 fair-use slowdown after heavy daily volume, cheap models only (MiniMax Hailuo
 2.3, Wan 2.5, Veo 3.1 Lite via fal.ai). Failed generations never count against
-the user. A Fast Lane (paid speed upgrade) exists in the copy as a
-clearly-marked **placeholder only** — no fast-lane checkout is built.
+the user. A Fast Lane (paid speed upgrade) is a **parked, unbuilt tier** —
+it does not appear in the site copy and no fast-lane checkout is built.
 
 ---
 

@@ -171,15 +171,6 @@ export default function Home() {
         </p>
       </section>
 
-      <section className="block">
-        <h2>Fast Lane</h2>
-        <div className="placeholder-note">
-          <strong>Coming soon — placeholder.</strong> The Fast Lane will be a speed upgrade:
-          priority queue and premium models, sold as speed — never as a credit meter. It is
-          not available yet and nothing about it is charged today.
-        </div>
-      </section>
-
       <section className="block" id="pricing">
         <h2 style={{ textAlign: 'center' }}>One price. That's the product.</h2>
         <div className="price-card">

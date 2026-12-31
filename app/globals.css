@@ -130,11 +130,6 @@ section.block .lede { color: var(--muted); max-width: 680px; }
 .price-card ul li strong { color: var(--text); }
 .fineprint { color: var(--muted); font-size: 13.5px; margin-top: 14px; }
 
-.placeholder-note {
-  border: 1px dashed var(--line); border-radius: var(--radius); padding: 18px 22px; color: var(--muted);
-  background: rgba(255, 255, 255, 0.02);
-}
-
 .faq dt { font-weight: 700; margin-top: 20px; }
 .faq dd { margin: 6px 0 0; color: var(--muted); max-width: 720px; }
 
