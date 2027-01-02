@@ -38,6 +38,7 @@ export async function POST(req) {
         await store.updateUser(userId, {
           subscriptionStatus: 'active',
           stripeCustomerId: s.customer,
+          ...(s.metadata?.tier ? { planTier: s.metadata.tier } : {}),
         });
       }
       break;

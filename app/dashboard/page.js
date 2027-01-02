@@ -61,6 +61,10 @@ export default function DashboardPage() {
       const params = new URLSearchParams(window.location.search);
       // Arriving from the landing page's annual CTA (/signup?plan=annual)?
       if (params.get('plan') === 'annual') setPlanIntent('annual');
+      if (params.get('plan') === 'starter') setPlanIntent('starter');
+      if (params.get('plan') === 'starter-annual') setPlanIntent('starter-annual');
+      if (params.get('plan') === 'creator') setPlanIntent('creator');
+      if (params.get('plan') === 'creator-annual') setPlanIntent('creator-annual');
       if (params.get('checkout') === 'success' && params.get('session_id')) {
         const cRes = await fetch('/api/stripe/confirm', {
           method: 'POST',
@@ -205,7 +209,35 @@ export default function DashboardPage() {
           </p>
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
             <button
-              className={planIntent === 'annual' ? 'btn secondary' : 'btn'}
+              className={planIntent === 'starter' ? 'btn' : 'btn secondary'}
+              onClick={() => subscribe('starter')}
+              disabled={subBusy}
+            >
+              {subBusy ? 'Opening checkout…' : `Starter — $${config.starterPriceUsd}/month, no trial`}
+            </button>
+            <button
+              className={planIntent === 'starter-annual' ? 'btn' : 'btn secondary'}
+              onClick={() => subscribe('starter-annual')}
+              disabled={subBusy}
+            >
+              {subBusy ? 'Opening checkout…' : `Starter annual — $${config.starterAnnualPriceUsd}/year, no trial`}
+            </button>
+            <button
+              className={planIntent === 'creator' ? 'btn' : 'btn secondary'}
+              onClick={() => subscribe('creator')}
+              disabled={subBusy}
+            >
+              {subBusy ? 'Opening checkout…' : `Creator — $${config.creatorPriceUsd}/month, ${config.trialDays}-day trial`}
+            </button>
+            <button
+              className={planIntent === 'creator-annual' ? 'btn' : 'btn secondary'}
+              onClick={() => subscribe('creator-annual')}
+              disabled={subBusy}
+            >
+              {subBusy ? 'Opening checkout…' : `Creator annual — $${config.creatorAnnualPriceUsd}/year`}
+            </button>
+            <button
+              className={planIntent === 'annual' || planIntent === 'starter' || planIntent.startsWith('creator') ? 'btn secondary' : 'btn'}
               onClick={() => subscribe('monthly')}
               disabled={subBusy}
             >

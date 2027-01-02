@@ -39,10 +39,13 @@ export async function POST(req) {
   const checkout = await stripe.checkout.sessions.create({
     mode: 'subscription',
     payment_method_collection: 'always', // card on file from day one, even during the trial
-    subscription_data: { trial_period_days: TRIAL_DAYS },
+    subscription_data: {
+      ...(spec.trialDays > 0 ? { trial_period_days: spec.trialDays } : {}),
+      metadata: { userId: user.id, plan: spec.id, tier: spec.tier },
+    },
     customer: customerId,
     client_reference_id: user.id,
-    metadata: { userId: user.id, plan: spec.id },
+    metadata: { userId: user.id, plan: spec.id, tier: spec.tier },
     line_items: [
       {
         quantity: 1,

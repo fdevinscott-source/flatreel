@@ -52,8 +52,8 @@ export async function GET() {
     })),
     fairUse: {
       jobsToday,
-      nextDelaySeconds: fairUseDelaySeconds(jobsToday),
-      pace: lanePaceLabel(jobsToday),
+      nextDelaySeconds: fairUseDelaySeconds(jobsToday, user.planTier),
+      pace: lanePaceLabel(jobsToday, user.planTier),
     },
   });
 }

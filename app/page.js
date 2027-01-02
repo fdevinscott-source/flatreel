@@ -1,4 +1,4 @@
-import { PRODUCT_NAME, PRICE_USD, ANNUAL_PRICE_USD, MODELS } from '../lib/config.js';
+import { PRODUCT_NAME, STARTER_PRICE_USD, STARTER_ANNUAL_PRICE_USD, CREATOR_PRICE_USD, CREATOR_ANNUAL_PRICE_USD, PRICE_USD, ANNUAL_PRICE_USD, MODELS } from '../lib/config.js';
 import RecoveryRedirect from './recovery-redirect.js';
 
 export default function Home() {
@@ -135,39 +135,80 @@ export default function Home() {
       </section>
 
       <section className="block" id="pricing">
-        <h2 style={{ textAlign: 'center' }}>One price. That's the product.</h2>
-        <div className="price-card">
-          <div>
-            <span className="amount">${PRICE_USD}</span>
-            <span className="per"> / month, flat</span>
+        <h2 style={{ textAlign: 'center' }}>Three flat prices. No credits. That's the product.</h2>
+        <p className="lede" style={{ textAlign: 'center' }}>
+          Every plan is unlimited. Same videos, same models, same 720p. You never
+          count credits and you never run out. The difference is how fast you can
+          run and how soon pacing kicks in on heavy days.
+        </p>
+        <p className="lede" style={{ textAlign: 'center' }}>
+          Same unlimited videos on every plan — you pay more for speed and room,
+          never for more videos.
+        </p>
+        <div className="cards">
+          <div className="price-card">
+            <h3>Starter</h3>
+            <div>
+              <span className="amount">${STARTER_PRICE_USD}</span>
+              <span className="per"> / month, flat</span>
+            </div>
+            <p>For getting in the door and posting your first videos.</p>
+            <ul>
+              <li>1 video rendering at a time. On heavy days, pacing spaces your jobs out sooner.</li>
+              <li>No free trial — you're in for $18, paid today. ${STARTER_ANNUAL_PRICE_USD}/year.</li>
+              <li><strong>Failed renders always free</strong> — nothing is metered</li>
+              <li>Cancel in one click — no chatbot gauntlet</li>
+            </ul>
+            <a className="btn" href="/signup?plan=starter">Start with Starter</a>{' '}
+            <a className="btn secondary" href="/signup?plan=starter-annual">
+              Go annual — ${STARTER_ANNUAL_PRICE_USD}/year
+            </a>
           </div>
-          <ul>
-            <li>
-              <strong>3-day free trial</strong> — card on file, nothing charged until it ends
-            </li>
-            <li>
-              <strong>Unlimited</strong> Relaxed Lane generations — no credits, ever
-            </li>
-            <li>720p clips up to 10 seconds, two renders at a time</li>
-            <li>All included models, switch freely</li>
-            <li>
-              <strong>Failed renders always free</strong> — nothing is metered
-            </li>
-            <li>No automation/API farming on consumer plans</li>
-            <li>Cancel in one click — no chatbot gauntlet</li>
-          </ul>
-          <a className="btn" href="/signup">
-            Create your account
-          </a>{' '}
-          <a className="btn secondary" href="/signup?plan=annual">
-            Go annual — ${ANNUAL_PRICE_USD}/year
-          </a>
-          <p className="fineprint">
-            Annual plan: ${ANNUAL_PRICE_USD}/year (${ANNUAL_PRICE_USD / 12}/mo) for people
-            who'd rather pay once — same 3-day free trial. No credit packs exist here and
-            none are coming.
-          </p>
+          <div className="price-card">
+            <h3>Creator</h3>
+            <div>
+              <span className="amount">${CREATOR_PRICE_USD}</span>
+              <span className="per"> / month, flat</span>
+            </div>
+            <p>For posting every day without the waits kicking in early.</p>
+            <ul>
+              <li>1 video rendering at a time, with more daily room before pacing starts.</li>
+              <li>3-day free trial included. ${CREATOR_ANNUAL_PRICE_USD}/year.</li>
+              <li><strong>Failed renders always free</strong> — nothing is metered</li>
+              <li>Cancel in one click — no chatbot gauntlet</li>
+            </ul>
+            <a className="btn" href="/signup?plan=creator">Start with Creator</a>{' '}
+            <a className="btn secondary" href="/signup?plan=creator-annual">
+              Go annual — ${CREATOR_ANNUAL_PRICE_USD}/year
+            </a>
+          </div>
+          <div className="price-card">
+            <h3>Pro</h3>
+            <div>
+              <span className="amount">${PRICE_USD}</span>
+              <span className="per"> / month, flat</span>
+            </div>
+            <p>For creators who can't wait in line.</p>
+            <ul>
+              <li>2 videos rendering at a time, priority support, 3-day free trial.</li>
+              <li>Founding members stay on Pro at $49, locked for life.</li>
+              <li><strong>Failed renders always free</strong> — nothing is metered</li>
+              <li>Cancel in one click — no chatbot gauntlet</li>
+            </ul>
+            <a className="btn" href="/signup">Create your account</a>{' '}
+            <a className="btn secondary" href="/signup?plan=annual">
+              Go annual — ${ANNUAL_PRICE_USD}/year
+            </a>
+          </div>
         </div>
+        <p className="fineprint" style={{ textAlign: 'center' }}>
+          Pacing is not a cap. It never stops you or cuts you off — it just spaces
+          out jobs on heavy-use days so the line stays fair for everyone.
+        </p>
+        <p className="fineprint" style={{ textAlign: 'center' }}>
+          Need a team plan with seats? Studio is available on request — talk to us
+          at <a href="mailto:support@flatreel.app">support@flatreel.app</a>.
+        </p>
       </section>
 
       <section className="block">

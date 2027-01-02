@@ -13,6 +13,7 @@ create table if not exists public.profiles (
   email text unique not null,
   stripe_customer_id text,
   subscription_status text not null default 'none',
+  plan_tier text not null default 'pro', -- 'starter' | 'creator' | 'pro'; existing/founding rows stay pro
   marketing_opt_in boolean not null default false,
   created_at timestamptz not null default now()
 );

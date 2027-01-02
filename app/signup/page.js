@@ -30,7 +30,7 @@ export default function SignupPage() {
     const data = await res.json().catch(() => ({}));
     setBusy(false);
     if (!res.ok) return setError(data.error || 'Signup failed.');
-    router.push(plan === 'annual' ? '/dashboard?plan=annual' : '/dashboard');
+    router.push(['annual','starter','starter-annual','creator','creator-annual'].includes(plan) ? `/dashboard?plan=${plan}` : '/dashboard');
     router.refresh();
   }
 
@@ -40,8 +40,12 @@ export default function SignupPage() {
         <h1>Create your account</h1>
         <p>
           {plan === 'annual'
-            ? 'Annual plan — one flat yearly price. No credits. Unlimited Relaxed Lane generations.'
-            : 'One flat monthly price. No credits. Unlimited Relaxed Lane generations.'}
+            ? 'Pro annual — one flat yearly price. No credits. Unlimited Relaxed Lane generations.'
+            : plan === 'creator' || plan === 'creator-annual'
+              ? 'Creator — $29/month flat with a 3-day free trial (annual $290). No credits. Unlimited Relaxed Lane generations, one render at a time.'
+              : plan === 'starter' || plan === 'starter-annual'
+              ? 'Starter — $18/month flat (annual $180), paid from day one, no trial. No credits. Unlimited Relaxed Lane generations, one render at a time.'
+              : 'Pro — one flat monthly price with a 3-day free trial. No credits. Unlimited Relaxed Lane generations.'}
         </p>
         {error && <div className="error-box">{error}</div>}
         <form onSubmit={submit}>
