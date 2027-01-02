@@ -27,13 +27,14 @@ export default function Home() {
           One flat price. <span className="grad">No credits.</span>
         </h1>
         <p className="sub">
-          {PRODUCT_NAME} is ${PRICE_USD} a month, flat. Generate as much as you want in the
-          Relaxed Lane. No credit meters, no expiring balances, no surprise upsells — and a
+          {PRODUCT_NAME} starts at ${STARTER_PRICE_USD} a month, flat. Every plan is
+          unlimited — same videos, same models. You pay more for speed and room, never for
+          more videos. No credit meters, no expiring balances, no surprise upsells — and a
           failed render never costs you anything.
         </p>
         <div className="cta-row">
           <a className="btn" href="/signup">
-            Start creating — ${PRICE_USD}/mo flat
+            Start creating — from ${STARTER_PRICE_USD}/mo
           </a>
           <a className="btn secondary" href="/#how">
             How the lane works
@@ -98,11 +99,12 @@ export default function Home() {
             </p>
           </div>
           <div className="card">
-            <h3>Two renders at a time</h3>
+            <h3>Up to two renders at a time on Pro</h3>
             <p>
-              The Relaxed Lane renders two clips at a time per account, at 720p, up to 10
-              seconds per clip. On very heavy days, fair-use pacing adds a short wait between
-              renders — it never cuts you off.
+              The Relaxed Lane renders one clip at a time per account on Starter and
+              Creator, and two at a time on Pro, at 720p, up to 10 seconds per clip. On
+              very heavy days, fair-use pacing adds a short wait between renders — it
+              never cuts you off.
             </p>
           </div>
           <div className="card">
@@ -216,8 +218,9 @@ export default function Home() {
         <dl className="faq">
           <dt>Is it really unlimited?</dt>
           <dd>
-            Unlimited generations, yes. The pace is the deal: two renders at a time in the
-            Relaxed Lane, 720p, up to 10 seconds a clip, with fair-use pacing on heavy days.
+            Unlimited generations, yes. The pace is the deal: one render at a time on
+            Starter and Creator, two on Pro, in the Relaxed Lane, 720p, up to 10 seconds
+            a clip, with fair-use pacing on heavy days.
             We publish the limits instead of hiding a meter.
           </dd>
           <dt>What happens when a render fails?</dt>
